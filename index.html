@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OpPay — Bitcoin Payments for Any Website</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg:#040610;--surface:#07091599;--card:#0c1020;--card2:#0f1328;
+      --border:#1c2238;--text:#eef0f8;--muted:#55617a;--sub:#8a93a8;
+      --orange:#f7931a;--orange-dark:#d4780f;--orange-glow:rgba(247,147,26,0.18);
+      --green:#10b981;--blue:#3b82f6;--purple:#7c3aed;--purple-light:#a78bfa;--red:#ef4444;
+    }
+    html{scroll-behavior:smooth;}
+    body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+    /* ─── OPPAY MODAL SDK (keep unchanged) ─────────────────────────────── */
+    .oppay-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99999;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.3s ease;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+    .oppay-overlay.oppay-visible{opacity:1;}
+    .oppay-modal{background:#0f111a;border:1px solid #252840;border-radius:24px;width:100%;max-width:430px;margin:16px;box-shadow:0 40px 120px rgba(0,0,0,0.7),0 0 0 1px rgba(247,147,26,0.08),inset 0 1px 0 rgba(255,255,255,0.05);font-family:'Inter',sans-serif;overflow:hidden;transform:translateY(32px) scale(0.95);transition:transform 0.32s cubic-bezier(0.34,1.4,0.64,1);}
+    .oppay-overlay.oppay-visible .oppay-modal{transform:translateY(0) scale(1);}
+    .op-header{background:linear-gradient(160deg,#14100a 0%,#0a0c14 100%);border-bottom:1px solid #1e2235;padding:22px 26px 20px;position:relative;overflow:hidden;}
+    .op-header::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;background:radial-gradient(circle,rgba(247,147,26,0.12) 0%,transparent 70%);pointer-events:none;}
+    .op-header-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+    .op-logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;letter-spacing:-0.3px;}
+    .op-logo-icon{width:30px;height:30px;background:linear-gradient(135deg,#f7931a,#d4780f);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(247,147,26,0.3);}
+    .op-logo-text{color:#f0f0f0;}.op-logo-text span{color:var(--orange);}
+    .op-close{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#888;width:30px;height:30px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all 0.2s;}
+    .op-close:hover{background:rgba(255,255,255,0.12);color:white;transform:rotate(90deg);}
+    .op-merchant-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:3px;}
+    .op-merchant-name{font-size:14px;font-weight:600;color:#ccc;margin-bottom:12px;}
+    .op-amount-row{display:flex;align-items:baseline;gap:12px;}
+    .op-amount-eur{font-size:36px;font-weight:900;letter-spacing:-1.5px;color:white;}
+    .op-amount-btc{font-size:13px;font-weight:600;color:var(--orange);background:rgba(247,147,26,0.12);padding:4px 12px;border-radius:20px;border:1px solid rgba(247,147,26,0.22);}
+    .op-dots{display:flex;justify-content:center;gap:6px;padding:14px 0 2px;}
+    .op-dot{width:6px;height:6px;border-radius:50%;background:#252840;transition:all 0.25s cubic-bezier(0.4,0,0.2,1);}
+    .op-dot.active{background:var(--orange);width:24px;border-radius:3px;}
+    .op-body{padding:22px 24px 26px;}
+    .op-step{display:none;animation:stepIn 0.2s ease;}
+    .op-step.op-active{display:block;}
+    @keyframes stepIn{from{opacity:0;transform:translateX(8px);}to{opacity:1;transform:translateX(0);}}
+    .op-step-title{font-size:16px;font-weight:700;color:white;margin-bottom:5px;}
+    .op-step-sub{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+    .op-methods{display:flex;flex-direction:column;gap:10px;margin-bottom:20px;}
+    .op-method{display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:14px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;transition:all 0.18s;text-align:left;width:100%;font-family:inherit;}
+    .op-method:hover{border-color:rgba(247,147,26,0.5);background:rgba(247,147,26,0.05);transform:translateY(-1px);}
+    .op-method.selected{border-color:var(--orange);background:rgba(247,147,26,0.09);box-shadow:0 0 0 3px rgba(247,147,26,0.1);}
+    .op-method-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;}
+    .op-method-info{flex:1;}.op-method-name{font-size:14px;font-weight:700;color:white;margin-bottom:2px;}
+    .op-method-desc{font-size:12px;color:var(--muted);}
+    .op-method-badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(247,147,26,0.14);color:var(--orange);border:1px solid rgba(247,147,26,0.28);white-space:nowrap;}
+    .opcredit{border-color:rgba(124,58,237,0.25)!important;}.op-method-icon.purple{background:rgba(124,58,237,0.12);}
+    .opcredit-badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(124,58,237,0.12);color:#a78bfa;border:1px solid rgba(124,58,237,0.25);white-space:nowrap;}
+    .op-btn{display:block;width:100%;padding:14px;border-radius:13px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;border:none;margin-bottom:10px;transition:all 0.18s;}
+    .op-btn:last-child{margin-bottom:0;}
+    .op-btn-orange{background:linear-gradient(135deg,#f7931a,#d4780f);color:#fff;box-shadow:0 4px 16px rgba(247,147,26,0.3);}
+    .op-btn-orange:disabled{opacity:0.4;cursor:not-allowed;}
+    .op-btn-orange:not(:disabled):hover{background:linear-gradient(135deg,#ffb040,#f7931a);transform:translateY(-1px);box-shadow:0 8px 24px rgba(247,147,26,0.4);}
+    .op-btn-ghost{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#8892a4;}
+    .op-btn-ghost:hover{background:rgba(255,255,255,0.09);color:white;}
+    .op-btn-green{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 4px 16px rgba(16,185,129,0.3);}
+    .op-btn-green:hover{transform:translateY(-1px);}
+    .op-btn-purple{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;box-shadow:0 4px 16px rgba(124,58,237,0.3);}
+    .op-btn-purple:hover{transform:translateY(-1px);}
+    .op-btn-confirm-receipt{display:block;width:100%;padding:14px;background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(16,185,129,0.08));border:1.5px solid rgba(16,185,129,0.3);color:#10b981;border-radius:13px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.18s;}
+    .op-btn-confirm-receipt:hover{background:linear-gradient(135deg,rgba(16,185,129,0.2),rgba(16,185,129,0.14));transform:translateY(-1px);}
+    .op-security{text-align:center;font-size:11px;color:#4a5568;margin-top:14px;}
+    .op-wallet-screen{text-align:center;}
+    .op-ideal-card{display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 0 4px;}
+    .op-ideal-qr-box{background:#fff;border-radius:18px;padding:14px;box-shadow:0 0 0 1px rgba(247,147,26,0.2),0 8px 32px rgba(247,147,26,0.18);position:relative;}
+    .op-ideal-qr-box canvas,.op-ideal-qr-box img{display:block;border-radius:6px;}
+    .op-ideal-qr-logo{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:32px;height:32px;background:linear-gradient(135deg,#f7931a,#d4780f);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff;box-shadow:0 2px 8px rgba(247,147,26,0.5);border:3px solid #fff;pointer-events:none;}
+    .op-ideal-amount{display:flex;align-items:baseline;gap:8px;}
+    .op-ideal-btc{font-size:20px;font-weight:800;color:var(--orange);}
+    .op-ideal-fiat{font-size:13px;color:var(--muted);}
+    .op-ideal-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--sub);}
+    .op-ideal-pulse{width:9px;height:9px;background:var(--orange);border-radius:50%;animation:oppulse 1.4s ease-in-out infinite;flex-shrink:0;}
+    @keyframes oppulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.4;transform:scale(0.7);}}
+    .op-ideal-howto{background:rgba(0,0,0,0.25);border:1px solid #1e2235;border-radius:12px;padding:11px 14px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;}
+    .op-ideal-step{font-size:11px;color:var(--muted);display:flex;align-items:flex-start;gap:6px;line-height:1.4;}
+    .op-ideal-num{width:16px;height:16px;background:rgba(247,147,26,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:var(--orange);flex-shrink:0;margin-top:1px;}
+    .op-wallet-addr{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:14px;text-align:left;}
+    .op-wallet-addr-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px;}
+    .op-wallet-addr-value{font-family:monospace;font-size:12px;color:var(--orange);word-break:break-all;line-height:1.5;}
+    .op-qr-wrap{display:flex;justify-content:center;margin-bottom:16px;}
+    .op-qr{width:160px;height:160px;background:white;border-radius:14px;padding:12px;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:1px;box-shadow:0 8px 24px rgba(0,0,0,0.4);}
+    .op-qr-cell{border-radius:1px;background:white;}.op-qr-cell.b{background:#111;}
+    .op-summary{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:20px;}
+    .op-summary-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;}
+    .op-summary-row:last-child{border-bottom:none;padding-top:12px;}
+    .op-summary-row span:first-child{color:var(--muted);}
+    .op-summary-row span:last-child{font-weight:600;color:white;}
+    .op-summary-row.total span:last-child{color:var(--orange);font-weight:800;font-size:15px;}
+    .op-processing{text-align:center;padding:10px 0;}
+    .op-btc-spinner{position:relative;width:72px;height:72px;margin:0 auto 20px;}
+    .op-btc-spinner-ring{width:72px;height:72px;border:3px solid rgba(247,147,26,0.12);border-top-color:var(--orange);border-radius:50%;animation:op-spin 0.8s linear infinite;}
+    .op-btc-spinner-icon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;}
+    @keyframes op-spin{to{transform:rotate(360deg);}}
+    .op-proc-title{font-size:17px;font-weight:700;color:white;margin-bottom:6px;}
+    .op-proc-sub{font-size:13px;color:var(--muted);margin-bottom:24px;}
+    .op-proc-steps{display:flex;flex-direction:column;gap:8px;text-align:left;}
+    .op-proc-step{display:flex;align-items:center;gap:10px;font-size:13px;color:#4a5568;padding:8px 12px;border-radius:10px;transition:all 0.3s;}
+    .op-proc-step-dot{width:8px;height:8px;border-radius:50%;background:#252840;flex-shrink:0;transition:all 0.3s;}
+    .op-proc-step.active{color:white;background:rgba(247,147,26,0.07);}
+    .op-proc-step.active .op-proc-step-dot{background:var(--orange);box-shadow:0 0 8px rgba(247,147,26,0.5);animation:oppulse 1s ease infinite;}
+    .op-proc-step.done{color:#4a5568;}.op-proc-step.done .op-proc-step-dot{background:#10b981;}
+    .op-result{text-align:center;padding:8px 0 4px;}
+    .op-result-ring{width:72px;height:72px;border-radius:50%;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;}
+    .op-result-ring.ok{background:rgba(16,185,129,0.12);border:2px solid rgba(16,185,129,0.35);color:#10b981;}
+    .op-result-ring.fail{background:rgba(239,68,68,0.1);border:2px solid rgba(239,68,68,0.3);color:#ef4444;}
+    .op-result-title{font-size:20px;font-weight:800;margin-bottom:8px;}
+    .op-result-title.ok{color:#10b981;}.op-result-title.fail{color:#ef4444;}
+    .op-result-sub{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+    .op-conf-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);color:#10b981;font-size:12px;font-weight:700;padding:6px 14px;border-radius:20px;margin-bottom:16px;}
+    .op-txid{font-family:monospace;font-size:11px;color:#4a5568;word-break:break-all;padding:10px 12px;background:rgba(0,0,0,0.2);border-radius:8px;margin-bottom:16px;line-height:1.5;}
+    .escrow-success{text-align:center;padding:4px 0 4px;}
+    .escrow-icon{font-size:48px;margin-bottom:12px;}
+    .escrow-id{font-family:monospace;font-size:13px;color:#a78bfa;background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);border-radius:10px;padding:8px 14px;margin-bottom:16px;display:inline-block;}
+    .escrow-countdown{background:rgba(124,58,237,0.07);border:1px solid rgba(124,58,237,0.18);border-radius:12px;padding:14px 16px;margin-bottom:16px;}
+    .escrow-countdown-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px;}
+    .escrow-countdown-days{font-size:28px;font-weight:900;color:#a78bfa;margin-bottom:4px;}
+    .escrow-countdown-sub{font-size:12px;color:var(--muted);}
+    .escrow-timeline{display:flex;flex-direction:column;gap:12px;margin-bottom:16px;}
+    .escrow-tl-item{display:flex;gap:14px;align-items:flex-start;}
+    .escrow-tl-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+    .escrow-tl-title{font-size:13px;font-weight:700;color:white;margin-bottom:2px;}
+    .escrow-tl-sub{font-size:11px;color:var(--muted);line-height:1.5;}
+
+    /* ─── PAGE LAYOUT ──────────────────────────────────────────────────── */
+
+    /* Background effects */
+    body::before{content:'';position:fixed;top:0;left:0;right:0;height:100vh;pointer-events:none;z-index:0;
+      background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(247,147,26,0.07) 0%,transparent 60%),
+                 radial-gradient(ellipse 60% 40% at 80% 80%,rgba(124,58,237,0.04) 0%,transparent 50%);}
+    .container{max-width:1120px;margin:0 auto;position:relative;z-index:1;}
+
+    /* ── NAV ── */
+    .nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+      padding:0 32px;height:64px;background:rgba(4,6,16,0.8);backdrop-filter:blur(20px);
+      -webkit-backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.05);
+      transition:border-color 0.3s;}
+    .nav.scrolled{border-bottom-color:rgba(247,147,26,0.12);}
+    .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:white;font-weight:900;font-size:20px;letter-spacing:-0.5px;}
+    .nav-logo-icon{width:34px;height:34px;background:linear-gradient(135deg,#f7931a,#d4780f);border-radius:9px;
+      display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;
+      box-shadow:0 4px 16px rgba(247,147,26,0.35);}
+    .nav-logo-text span{color:var(--orange);}
+    .nav-links{display:flex;gap:8px;list-style:none;align-items:center;}
+    .nav-links a{text-decoration:none;color:var(--sub);font-size:14px;font-weight:500;
+      padding:6px 12px;border-radius:8px;transition:all 0.15s;}
+    .nav-links a:hover{color:white;background:rgba(255,255,255,0.06);}
+    .nav-cta-pill{background:linear-gradient(135deg,rgba(247,147,26,0.12),rgba(247,147,26,0.06));
+      border:1px solid rgba(247,147,26,0.25);color:var(--orange)!important;font-weight:700!important;
+      border-radius:20px!important;padding:6px 16px!important;}
+    .nav-cta-pill:hover{background:rgba(247,147,26,0.2)!important;border-color:rgba(247,147,26,0.5)!important;}
+    .nav-badge{background:rgba(247,147,26,0.08);border:1px solid rgba(247,147,26,0.18);
+      color:var(--orange);font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px;
+      letter-spacing:0.3px;white-space:nowrap;}
+    .nav-ham{display:none;flex-direction:column;justify-content:space-between;width:28px;height:20px;
+      background:none;border:none;cursor:pointer;padding:0;z-index:1100;}
+    .nav-ham span{display:block;width:100%;height:2px;background:var(--text);border-radius:2px;transition:all 0.25s ease;}
+    .nav-ham.open span:nth-child(1){transform:translateY(9px) rotate(45deg);}
+    .nav-ham.open span:nth-child(2){opacity:0;transform:scaleX(0);}
+    .nav-ham.open span:nth-child(3){transform:translateY(-9px) rotate(-45deg);}
+    .mob-nav{display:none;position:fixed;top:64px;left:0;right:0;
+      background:rgba(4,6,16,0.98);border-bottom:1px solid var(--border);
+      padding:20px 24px 28px;flex-direction:column;gap:4px;z-index:900;
+      backdrop-filter:blur(20px);}
+    .mob-nav.open{display:flex;animation:slideDown 0.2s ease;}
+    @keyframes slideDown{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+    .mob-nav a{color:var(--text);text-decoration:none;font-size:15px;font-weight:500;
+      padding:13px 0;border-bottom:1px solid rgba(255,255,255,0.05);transition:color 0.15s;}
+    .mob-nav a:last-child{border-bottom:none;}
+    .mob-nav a:hover{color:var(--orange);}
+    .mob-nav-cta{color:var(--orange)!important;font-weight:700!important;}
+
+    /* ── HERO ── */
+    .hero{padding:100px 32px 90px;position:relative;z-index:1;}
+    .hero-inner{display:flex;align-items:center;justify-content:space-between;gap:64px;max-width:1120px;margin:0 auto;}
+    .hero-left{flex:1;max-width:580px;}
+    .hero-right{flex:0 0 auto;}
+    .hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(247,147,26,0.08);
+      border:1px solid rgba(247,147,26,0.2);padding:6px 14px;border-radius:20px;
+      font-size:12px;font-weight:700;color:var(--orange);letter-spacing:0.3px;margin-bottom:28px;}
+    .hero-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--orange);animation:pulse 2s ease infinite;}
+    @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(247,147,26,0.4);}50%{box-shadow:0 0 0 6px rgba(247,147,26,0);}}
+    .hero h1{font-size:62px;font-weight:900;line-height:1.05;letter-spacing:-2px;color:white;margin-bottom:24px;
+      animation:fadeUp 0.7s 0.1s ease both;}
+    .hero h1 .grad{background:linear-gradient(135deg,#f7931a 0%,#ffb347 50%,#f7931a 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .hero-sub{font-size:18px;color:var(--sub);line-height:1.7;max-width:460px;margin-bottom:40px;
+      animation:fadeUp 0.7s 0.2s ease both;}
+    .hero-btns{display:flex;gap:12px;flex-wrap:wrap;animation:fadeUp 0.7s 0.3s ease both;}
+    .btn-primary{padding:14px 28px;background:linear-gradient(135deg,#f7931a,#d4780f);color:#000;border:none;
+      border-radius:12px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;
+      box-shadow:0 4px 20px rgba(247,147,26,0.35);transition:all 0.2s;letter-spacing:-0.2px;}
+    .btn-primary:hover{background:linear-gradient(135deg,#ffb040,#f7931a);transform:translateY(-2px);
+      box-shadow:0 8px 32px rgba(247,147,26,0.5);}
+    .btn-outline{padding:14px 28px;background:rgba(255,255,255,0.05);color:white;
+      border:1.5px solid rgba(255,255,255,0.12);border-radius:12px;font-family:inherit;
+      font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;letter-spacing:-0.2px;}
+    .btn-outline:hover{background:rgba(255,255,255,0.09);border-color:rgba(255,255,255,0.25);transform:translateY(-2px);}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+    /* Hero stats */
+    .hero-stats{display:flex;gap:0;margin-top:56px;border:1px solid var(--border);
+      border-radius:16px;background:rgba(12,16,32,0.6);backdrop-filter:blur(12px);
+      overflow:hidden;animation:fadeUp 0.7s 0.4s ease both;max-width:480px;}
+    .hero-stat{flex:1;padding:18px 20px;text-align:center;border-right:1px solid var(--border);}
+    .hero-stat:last-child{border-right:none;}
+    .hero-stat-num{font-size:22px;font-weight:900;color:white;letter-spacing:-0.5px;}
+    .hero-stat-num span{color:var(--orange);}
+    .hero-stat-label{font-size:11px;color:var(--muted);margin-top:2px;font-weight:500;}
+
+    /* Hero mockup */
+    .hero-mock{position:relative;animation:floatIn 0.8s 0.3s ease both;}
+    @keyframes floatIn{from{opacity:0;transform:translateY(30px) rotateX(10deg);}to{opacity:1;transform:translateY(0) rotateX(0);}}
+    .hm-card{background:#0c1020;border:1px solid rgba(247,147,26,0.2);border-radius:24px;
+      width:320px;box-shadow:0 40px 80px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.04),
+      inset 0 1px 0 rgba(255,255,255,0.06);overflow:hidden;position:relative;}
+    .hm-card::before{content:'';position:absolute;top:0;left:0;right:0;height:200px;
+      background:radial-gradient(ellipse at 50% 0%,rgba(247,147,26,0.1) 0%,transparent 70%);pointer-events:none;}
+    .hm-header{padding:22px 22px 18px;background:linear-gradient(160deg,#120e08,#08091a);}
+    .hm-logo-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+    .hm-logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:white;}
+    .hm-logo-icon{width:26px;height:26px;background:linear-gradient(135deg,#f7931a,#d4780f);border-radius:7px;
+      display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;}
+    .hm-close{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,0.08);
+      display:flex;align-items:center;justify-content:center;font-size:12px;color:#666;}
+    .hm-label{font-size:10px;color:#4a5568;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;}
+    .hm-merchant{font-size:13px;color:#8892a4;margin-bottom:10px;}
+    .hm-amount{font-size:32px;font-weight:900;color:white;letter-spacing:-1px;margin-bottom:3px;}
+    .hm-btc{font-size:12px;color:var(--orange);background:rgba(247,147,26,0.1);
+      display:inline-block;padding:3px 10px;border-radius:20px;border:1px solid rgba(247,147,26,0.2);}
+    .hm-dots{display:flex;gap:5px;justify-content:center;padding:12px 0;}
+    .hm-dot{width:5px;height:5px;border-radius:50%;background:#1c2238;}
+    .hm-dot.active{background:var(--orange);width:20px;border-radius:3px;}
+    .hm-body{padding:14px 20px 20px;}
+    .hm-section-label{font-size:10px;font-weight:700;color:#4a5568;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px;}
+    .hm-method{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
+      border:1.5px solid;margin-bottom:8px;transition:all 0.18s;}
+    .hm-method.active{border-color:rgba(247,147,26,0.5);background:rgba(247,147,26,0.06);}
+    .hm-method.dim{border-color:#1a2030;background:rgba(255,255,255,0.02);opacity:0.5;}
+    .hm-m-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+    .hm-m-name{font-size:13px;font-weight:700;color:white;}
+    .hm-m-desc{font-size:11px;color:#4a5568;}
+    .hm-btn{display:block;width:100%;padding:13px;background:linear-gradient(135deg,#f7931a,#d4780f);
+      color:#000;border:none;border-radius:11px;font-family:inherit;font-size:14px;font-weight:800;
+      cursor:pointer;margin-top:12px;box-shadow:0 4px 16px rgba(247,147,26,0.3);}
+    /* Floating badge on mockup */
+    .hm-badge{position:absolute;top:-14px;right:-14px;background:linear-gradient(135deg,#10b981,#059669);
+      color:white;font-size:11px;font-weight:800;padding:6px 12px;border-radius:20px;
+      box-shadow:0 4px 16px rgba(16,185,129,0.4);animation:badgePop 0.5s 1s ease both;white-space:nowrap;}
+    @keyframes badgePop{from{opacity:0;transform:scale(0.5) rotate(-10deg);}to{opacity:1;transform:scale(1) rotate(0);}}
+
+    /* ── PLATFORMS ── */
+    .platforms{padding:28px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+      background:rgba(7,9,21,0.5);overflow:hidden;position:relative;z-index:1;}
+    .platforms-inner{display:flex;align-items:center;gap:24px;padding:0 32px;}
+    .platforms-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;
+      letter-spacing:0.8px;white-space:nowrap;flex-shrink:0;}
+    .platforms-track{display:flex;gap:0;overflow:hidden;flex:1;mask-image:linear-gradient(90deg,transparent,black 5%,black 95%,transparent);}
+    .platforms-scroll{display:flex;gap:8px;animation:scrollTrack 28s linear infinite;white-space:nowrap;}
+    @keyframes scrollTrack{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+    .platform-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;
+      background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:20px;
+      font-size:12px;color:var(--sub);white-space:nowrap;flex-shrink:0;}
+    .platform-chip:hover{border-color:rgba(247,147,26,0.2);color:var(--text);}
+
+    /* ── FEATURES ── */
+    .section{padding:96px 32px;position:relative;z-index:1;}
+    .sec-label{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;
+      letter-spacing:1px;color:var(--orange);background:rgba(247,147,26,0.08);
+      border:1px solid rgba(247,147,26,0.2);padding:5px 14px;border-radius:20px;margin-bottom:20px;}
+    .sec-title{font-size:42px;font-weight:900;color:white;letter-spacing:-1.5px;line-height:1.1;margin-bottom:16px;}
+    .sec-sub{font-size:17px;color:var(--sub);line-height:1.7;max-width:560px;margin-bottom:56px;}
+    .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+    .feat-card{background:var(--card);border:1px solid var(--border);border-radius:20px;
+      padding:28px 26px;position:relative;overflow:hidden;transition:all 0.25s;}
+    .feat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+      background:linear-gradient(90deg,transparent,rgba(247,147,26,0.2),transparent);}
+    .feat-card:hover{border-color:rgba(247,147,26,0.25);transform:translateY(-4px);
+      box-shadow:0 20px 40px rgba(0,0,0,0.4);}
+    .feat-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;
+      justify-content:center;font-size:22px;margin-bottom:16px;flex-shrink:0;}
+    .feat-icon.orange{background:rgba(247,147,26,0.1);border:1px solid rgba(247,147,26,0.2);}
+    .feat-icon.blue{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);}
+    .feat-icon.green{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);}
+    .feat-icon.purple{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);}
+    .feat-title{font-size:16px;font-weight:800;color:white;margin-bottom:8px;letter-spacing:-0.3px;}
+    .feat-text{font-size:14px;color:var(--sub);line-height:1.65;}
+
+    /* ── HOW IT WORKS ── */
+    .how-section{background:linear-gradient(180deg,var(--bg) 0%,rgba(7,9,21,0.8) 100%);}
+    .how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative;}
+    .how-grid::before{content:'';position:absolute;top:28px;left:calc(12.5% + 24px);right:calc(12.5% + 24px);
+      height:1px;background:linear-gradient(90deg,var(--orange),rgba(247,147,26,0.3),rgba(247,147,26,0.3),var(--orange));z-index:0;}
+    .how-card{padding:20px 24px;text-align:center;position:relative;z-index:1;}
+    .how-num{width:56px;height:56px;border-radius:50%;background:var(--card);border:2px solid rgba(247,147,26,0.4);
+      display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;
+      color:var(--orange);margin:0 auto 20px;position:relative;z-index:2;
+      box-shadow:0 0 0 6px rgba(247,147,26,0.06),0 0 24px rgba(247,147,26,0.15);}
+    .how-icon{font-size:28px;margin-bottom:14px;}
+    .how-title{font-size:15px;font-weight:800;color:white;margin-bottom:8px;letter-spacing:-0.2px;}
+    .how-text{font-size:13px;color:var(--sub);line-height:1.6;}
+
+    /* ── DEMO ── */
+    .demo-section{background:rgba(7,9,21,0.5);}
+    .cur-bar{display:flex;align-items:center;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+    .cur-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;}
+    .cur-btns{display:flex;gap:6px;flex-wrap:wrap;}
+    .cur-btn{padding:7px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--border);
+      color:var(--sub);border-radius:20px;font-family:inherit;font-size:12px;font-weight:600;
+      cursor:pointer;transition:all 0.15s;}
+    .cur-btn:hover{border-color:rgba(247,147,26,0.3);color:var(--text);}
+    .cur-btn.cur-active{background:rgba(247,147,26,0.1);border-color:rgba(247,147,26,0.4);
+      color:var(--orange);font-weight:700;}
+    .btc-ticker{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);
+      margin-bottom:28px;padding:9px 16px;background:rgba(255,255,255,0.03);
+      border:1px solid var(--border);border-radius:20px;display:inline-flex;}
+    .shop-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px;}
+    .product{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;
+      transition:all 0.2s;}
+    .product:hover{border-color:rgba(247,147,26,0.2);transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,0,0,0.4);}
+    .product-img{height:110px;display:flex;align-items:center;justify-content:center;font-size:40px;
+      background:linear-gradient(135deg,#0c1020,#131830);}
+    .product-body{padding:16px 16px 18px;}
+    .product-name{font-size:14px;font-weight:800;color:white;margin-bottom:4px;letter-spacing:-0.2px;}
+    .product-desc{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5;}
+    .product-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;}
+    .product-price{font-size:18px;font-weight:900;color:white;letter-spacing:-0.5px;}
+    .product-btc{font-size:11px;color:var(--orange);font-weight:600;margin-top:2px;}
+    .oppay-btn{display:flex;align-items:center;gap:6px;padding:9px 16px;
+      background:linear-gradient(135deg,#f7931a,#d4780f);color:#000;border:none;border-radius:10px;
+      font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;
+      box-shadow:0 3px 12px rgba(247,147,26,0.3);transition:all 0.18s;flex-shrink:0;}
+    .oppay-btn:hover{background:linear-gradient(135deg,#ffb040,#f7931a);transform:translateY(-1px);
+      box-shadow:0 6px 20px rgba(247,147,26,0.45);}
+    .btc-icon{font-size:14px;font-weight:900;}
+    .log-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+    .log-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;
+      border-bottom:1px solid var(--border);background:rgba(255,255,255,0.02);}
+    .log-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:white;}
+    .log-live{width:7px;height:7px;border-radius:50%;background:var(--green);animation:oppulse 1.5s ease infinite;}
+    .log-clear{font-size:12px;color:var(--muted);background:none;border:none;cursor:pointer;
+      font-family:inherit;padding:4px 8px;border-radius:6px;transition:all 0.15s;}
+    .log-clear:hover{background:rgba(255,255,255,0.06);color:var(--text);}
+    .log-box{padding:12px 18px;min-height:80px;max-height:160px;overflow-y:auto;}
+    .log-empty{font-size:13px;color:var(--muted);padding:8px 0;}
+    .log-row{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px;}
+    .log-row:last-child{border-bottom:none;}
+    .log-t{color:var(--muted);flex-shrink:0;font-family:monospace;font-size:11px;padding-top:1px;}
+    .log-ok{color:var(--green);}
+    .log-fail{color:var(--red);}
+    .log-cancel{color:var(--muted);}
+
+    /* ── CODE ── */
+    .code-wrap{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;}
+    .ctabs-bar{display:flex;gap:0;border-bottom:1px solid var(--border);padding:0 6px;background:rgba(255,255,255,0.02);}
+    .ctab{padding:13px 20px;background:none;border:none;font-family:inherit;font-size:13px;
+      font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;
+      margin-bottom:-1px;transition:all 0.15s;}
+    .ctab:hover{color:var(--text);}
+    .ctab.active{color:var(--orange);border-bottom-color:var(--orange);}
+    .cblock{display:none;padding:28px 28px;font-family:'Cascadia Code','Fira Code',monospace;
+      font-size:13px;line-height:1.7;color:#e2e8f0;overflow-x:auto;}
+    .cblock.active{display:block;}
+    .cm{color:#4a5568;}.ct{color:#f7931a;}.ca{color:#a78bfa;}.cv{color:#10b981;}
+    .co{color:#3b82f6;}.cf{color:#f7931a;}.cn{color:#fbbf24;}.ck{color:#7c3aed;}.cc{color:#8892a4;}
+
+    /* ── OPCREDIT SECTION ── */
+    .opcredit-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;}
+    @media(max-width:860px){.opcredit-grid{grid-template-columns:1fr;}}
+    .opc-step-list{display:flex;flex-direction:column;gap:20px;}
+    .opc-step{display:flex;gap:16px;align-items:flex-start;}
+    .opc-dot{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;margin-top:2px;}
+    .opc-content{}
+    .opc-title{font-size:15px;font-weight:700;color:white;margin-bottom:4px;}
+    .opc-sub{font-size:13px;color:var(--muted);line-height:1.6;}
+    .opc-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.2);color:#a78bfa;font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;}
+
+    /* Phone mockup */
+    .opc-phone{width:260px;background:#0a0b14;border-radius:36px;border:2px solid #1e2235;box-shadow:0 40px 100px rgba(0,0,0,0.6),0 0 0 6px rgba(124,58,237,0.08);padding:28px 0 20px;position:relative;overflow:hidden;}
+    .opc-phone::before{content:'';position:absolute;top:0;left:0;right:0;height:200px;background:radial-gradient(ellipse at 50% -20%,rgba(124,58,237,0.15) 0%,transparent 70%);pointer-events:none;}
+    .opc-phone-notch{width:80px;height:20px;background:#0a0b14;border:2px solid #1e2235;border-radius:12px;margin:0 auto 16px;position:relative;z-index:1;}
+    .opc-phone-inner{padding:0;position:relative;z-index:1;}
+    .opc-modal-header{display:flex;align-items:center;justify-content:space-between;padding:0 14px 10px;border-bottom:1px solid #1e2235;}
+
+    /* Anonymous section */
+    .anon-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;}
+    @media(max-width:860px){.anon-grid{grid-template-columns:1fr;}}
+    .anon-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub);}
+    .anon-x{width:20px;height:20px;border-radius:50%;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);color:#f87171;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0;}
+
+    /* ── PRICING ── */
+    .pricing-section{background:linear-gradient(135deg,rgba(247,147,26,0.03) 0%,rgba(124,58,237,0.02) 100%);}
+    .pricing-grid{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:48px;}
+    .price-card{background:var(--card);border:1.5px solid var(--border);border-radius:24px;
+      padding:40px 36px;min-width:220px;flex:1;max-width:280px;text-align:center;
+      transition:all 0.2s;position:relative;}
+    .price-card:hover{transform:translateY(-4px);}
+    .price-card.featured{border-color:rgba(247,147,26,0.4);
+      box-shadow:0 0 0 1px rgba(247,147,26,0.1),0 20px 60px rgba(247,147,26,0.1);}
+    .price-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+      background:var(--orange);color:#000;font-size:10px;font-weight:800;
+      padding:3px 14px;border-radius:20px;letter-spacing:0.05em;white-space:nowrap;}
+    .price-num{font-size:42px;font-weight:900;color:var(--orange);margin-bottom:6px;letter-spacing:-1px;}
+    .price-title{font-size:14px;font-weight:700;color:white;margin-bottom:8px;}
+    .price-desc{font-size:13px;color:var(--sub);line-height:1.6;}
+    .price-compare{background:rgba(247,147,26,0.05);border:1px solid rgba(247,147,26,0.15);
+      border-radius:16px;padding:22px 28px;display:inline-flex;align-items:center;gap:16px;
+      max-width:580px;text-align:left;}
+    .price-compare-icon{font-size:28px;flex-shrink:0;}
+    .price-compare-text{font-size:13px;color:var(--sub);line-height:1.7;}
+
+    /* ── CTA BANNER ── */
+    .cta-banner{padding:80px 32px;text-align:center;position:relative;overflow:hidden;z-index:1;}
+    .cta-banner::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      width:800px;height:400px;
+      background:radial-gradient(ellipse,rgba(247,147,26,0.08) 0%,transparent 70%);
+      pointer-events:none;}
+    .cta-inner{max-width:620px;margin:0 auto;}
+    .cta-title{font-size:46px;font-weight:900;color:white;letter-spacing:-2px;line-height:1.1;margin-bottom:18px;}
+    .cta-sub{font-size:17px;color:var(--sub);margin-bottom:36px;line-height:1.7;}
+    .cta-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+
+    /* ── FOOTER ── */
+    footer{background:#030409;border-top:1px solid var(--border);padding:64px 32px 40px;position:relative;z-index:1;}
+    .footer-inner{max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;
+      align-items:flex-start;gap:40px;flex-wrap:wrap;margin-bottom:48px;}
+    .footer-brand{max-width:280px;}
+    .footer-logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;
+      letter-spacing:-0.5px;margin-bottom:14px;}
+    .footer-logo-icon{width:32px;height:32px;background:linear-gradient(135deg,#f7931a,#d4780f);
+      border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+    .footer-desc{font-size:13px;color:var(--muted);line-height:1.7;}
+    .footer-links{display:flex;gap:48px;}
+    .footer-col-title{font-size:11px;font-weight:700;color:white;text-transform:uppercase;
+      letter-spacing:0.6px;margin-bottom:16px;}
+    .footer-col a{display:block;font-size:13px;color:var(--muted);text-decoration:none;
+      margin-bottom:11px;transition:color 0.15s;}
+    .footer-col a:hover{color:var(--orange);}
+    .footer-bottom{max-width:1120px;margin:0 auto;padding-top:24px;border-top:1px solid var(--border);
+      display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;
+      font-size:12px;color:#252840;}
+    .footer-bottom a{color:var(--orange);text-decoration:none;}
+    .footer-tag{display:flex;align-items:center;gap:6px;}
+    .footer-tag-dot{width:5px;height:5px;border-radius:50%;background:rgba(247,147,26,0.4);}
+
+    /* ── REVEAL ANIMATIONS ── */
+    .reveal{opacity:0;transform:translateY(24px);transition:all 0.6s cubic-bezier(0.25,1,0.5,1);}
+    .reveal.visible{opacity:1;transform:translateY(0);}
+    .reveal-delay-1{transition-delay:0.1s;}
+    .reveal-delay-2{transition-delay:0.2s;}
+    .reveal-delay-3{transition-delay:0.3s;}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:1024px){
+      .hero-inner{flex-direction:column;text-align:center;}
+      .hero-left{max-width:100%;}
+      .hero-sub{margin:0 auto 40px;}
+      .hero-btns{justify-content:center;}
+      .hero-stats{margin:56px auto 0;}
+      .features-grid{grid-template-columns:repeat(2,1fr);}
+      .how-grid{grid-template-columns:repeat(2,1fr);}
+      .how-grid::before{display:none;}
+      .shop-grid{grid-template-columns:repeat(2,1fr);}
+    }
+    @media(max-width:768px){
+      .nav-links,.nav-badge{display:none;}
+      .nav-ham{display:flex;}
+      .hero{padding:70px 20px 60px;}
+      .hero h1{font-size:42px;}
+      .hero-stats{max-width:100%;}
+      .section{padding:64px 20px;}
+      .sec-title{font-size:32px;}
+      .features-grid,.how-grid,.shop-grid{grid-template-columns:1fr;}
+      .opcredit-grid,.anon-grid{grid-template-columns:1fr;}
+      .opc-phone{width:220px;}
+      .sec-title{font-size:32px;}
+      .footer-links{gap:28px;}
+      .cta-title{font-size:34px;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-logo" href="#">
+    <div class="nav-logo-icon">₿</div>
+    <span class="nav-logo-text">Op<span>Pay</span></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#how">How It Works</a></li>
+      <li><a href="#opcredit">OpCredit</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="docs.html">Docs</a></li>
+    <li><a href="merchant.html">Dashboard</a></li>
+    <li><a href="setup.html" class="nav-cta-pill">Get Started →</a></li>
+  </ul>
+  <span class="nav-badge">Bitcoin · OPNet L1</span>
+  <button class="nav-ham" id="nav-ham" onclick="toggleMobNav()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="mob-nav" id="mob-nav">
+  <a href="#how" onclick="closeMobNav()">How It Works</a>
+  <a href="#demo" onclick="closeMobNav()">Demo</a>
+  <a href="#pricing" onclick="closeMobNav()">Pricing</a>
+  <a href="#code" onclick="closeMobNav()">Docs</a>
+  <a href="merchant.html" class="mob-nav-cta">Merchant Dashboard →</a>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-left">
+      <div class="hero-badge">
+        <span class="hero-badge-dot"></span>
+        Live on OPNet Testnet · Bitcoin Layer 1
+      </div>
+      <h1>Accept <span class="grad">Bitcoin</span><br/>on any website</h1>
+      <p class="hero-sub">One script tag. No bank, no KYC, no borders. Bitcoin payments with Buy Now Pay Later via OpCredit escrow — any store, anywhere in the world, total anonymity.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">⚡ Try Live Demo</button>
+        <button class="btn-outline" onclick="document.getElementById('code').scrollIntoView({behavior:'smooth'})">&lt;/&gt; See the Code</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-num">1<span> line</span></div>
+          <div class="hero-stat-label">to embed</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num"><span>0.01</span>%</div>
+          <div class="hero-stat-label">only fee</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num">0</div>
+          <div class="hero-stat-label">KYC needed</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num">L<span>1</span></div>
+          <div class="hero-stat-label">Bitcoin</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-mock">
+        <div class="hm-badge">✓ Payment confirmed!</div>
+        <div class="hm-card">
+          <div class="hm-header">
+            <div class="hm-logo-row">
+              <div class="hm-logo"><div class="hm-logo-icon">₿</div>Op<span style="color:var(--orange)">Pay</span></div>
+              <div class="hm-close">✕</div>
+            </div>
+            <div class="hm-label">Paying to</div>
+            <div class="hm-merchant">My Online Shop</div>
+            <div class="hm-amount">€ 89.99</div>
+            <div class="hm-btc">≈ ₿ 0.000894</div>
+          </div>
+          <div class="hm-dots">
+            <div class="hm-dot active"></div><div class="hm-dot"></div><div class="hm-dot"></div>
+          </div>
+          <div class="hm-body">
+            <div class="hm-section-label">Choose payment method</div>
+            <div class="hm-method active">
+              <div class="hm-m-icon" style="background:rgba(247,147,26,0.12)">📱</div>
+              <div><div class="hm-m-name">OPNet Wallet App</div><div class="hm-m-desc">Scan QR — iDEAL style</div></div>
+            </div>
+            <div class="hm-method dim">
+              <div class="hm-m-icon" style="background:rgba(255,255,255,0.04)">₿</div>
+              <div><div class="hm-m-name">Bitcoin Address</div><div class="hm-m-desc">Any BTC wallet</div></div>
+            </div>
+            <div class="hm-method dim" style="border-color:rgba(124,58,237,0.3);background:rgba(124,58,237,0.05);">
+              <div class="hm-m-icon" style="background:rgba(124,58,237,0.12)">🔒</div>
+              <div><div class="hm-m-name" style="color:#a78bfa;">OpCredit — Pay Later</div><div class="hm-m-desc">Escrow · No KYC · Refundable</div></div>
+            </div>
+            <button class="hm-btn">Continue →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLATFORMS -->
+<div class="platforms">
+  <div class="platforms-inner">
+    <span class="platforms-label">Works with</span>
+    <div class="platforms-track">
+      <div class="platforms-scroll" id="platforms-scroll">
+        <span class="platform-chip">🛍️ Shopify</span>
+        <span class="platform-chip">🔧 WooCommerce</span>
+        <span class="platform-chip">⚛️ React / Next.js</span>
+        <span class="platform-chip">🟢 Vue / Nuxt</span>
+        <span class="platform-chip">🟠 Laravel</span>
+        <span class="platform-chip">🔷 Angular</span>
+        <span class="platform-chip">🏪 BigCommerce</span>
+        <span class="platform-chip">🌐 Plain HTML</span>
+        <span class="platform-chip">🖤 Squarespace</span>
+        <span class="platform-chip">📦 Node.js</span>
+        <span class="platform-chip">🐍 Django / Flask</span>
+        <span class="platform-chip">💎 Ruby on Rails</span>
+        <!-- duplicate for seamless loop -->
+        <span class="platform-chip">🛍️ Shopify</span>
+        <span class="platform-chip">🔧 WooCommerce</span>
+        <span class="platform-chip">⚛️ React / Next.js</span>
+        <span class="platform-chip">🟢 Vue / Nuxt</span>
+        <span class="platform-chip">🟠 Laravel</span>
+        <span class="platform-chip">🔷 Angular</span>
+        <span class="platform-chip">🏪 BigCommerce</span>
+        <span class="platform-chip">🌐 Plain HTML</span>
+        <span class="platform-chip">🖤 Squarespace</span>
+        <span class="platform-chip">📦 Node.js</span>
+        <span class="platform-chip">🐍 Django / Flask</span>
+        <span class="platform-chip">💎 Ruby on Rails</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section">
+  <div class="container">
+    <div class="sec-label reveal">Why OpPay</div>
+    <h2 class="sec-title reveal reveal-delay-1">Bitcoin payments,<br/>made simple</h2>
+    <p class="sec-sub reveal reveal-delay-2">No bank accounts. No IBAN. Just Bitcoin — fast, borderless, and unstoppable on Layer 1.</p>
+    <div class="features-grid">
+      <div class="feat-card reveal">
+        <div class="feat-icon orange">🔗</div>
+        <div class="feat-title">OPNet Wallet</div>
+        <div class="feat-text">Connect your OPNet wallet in one tap and sign the transaction — QR scan, iDEAL-style. No copy-paste, no fuss.</div>
+      </div>
+      <div class="feat-card reveal reveal-delay-1">
+        <div class="feat-icon orange">₿</div>
+        <div class="feat-title">Native Bitcoin L1</div>
+        <div class="feat-text">Payments settle on Bitcoin Layer 1. No wrapped tokens, no bridges — real BTC goes directly to the merchant.</div>
+      </div>
+      <div class="feat-card reveal reveal-delay-2">
+        <div class="feat-icon purple">🔒</div>
+        <div class="feat-title">OpCredit — Pay Later</div>
+        <div class="feat-text">BTC locked in OPNet smart-contract escrow. Merchant ships first. You confirm receipt, then funds release. Fully refundable.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon green">🕵️</div>
+        <div class="feat-title">Zero KYC — Total Privacy</div>
+        <div class="feat-text">No name, no email, no ID. Bitcoin is permissionless — OpPay never asks who you are. Pay from anywhere, anonymously.</div>
+      </div>
+      <div class="feat-card reveal reveal-delay-1">
+        <div class="feat-icon blue">🌍</div>
+        <div class="feat-title">Every Currency, Everywhere</div>
+        <div class="feat-text">Because it settles in BTC, OpPay accepts any fiat reference. EUR, USD, GBP, JPY and more — auto-converted at live rates.</div>
+      </div>
+      <div class="feat-card reveal reveal-delay-2">
+        <div class="feat-icon green">⚡</div>
+        <div class="feat-title">One Script Tag</div>
+        <div class="feat-text">Embed on any website with a single &lt;script&gt; include. React, Vue, Shopify, plain HTML — any stack, instant integration.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section how-section" id="how">
+  <div class="container">
+    <div class="sec-label reveal">Flow</div>
+    <h2 class="sec-title reveal reveal-delay-1">How it works</h2>
+    <p class="sec-sub reveal reveal-delay-2">A clean 4-step Bitcoin payment experience — just like a card payment, but on-chain.</p>
+    <div class="how-grid">
+      <div class="how-card reveal">
+        <div class="how-num">1</div>
+        <div class="how-icon">🛒</div>
+        <div class="how-title">Click Pay</div>
+        <div class="how-text">The OpPay modal opens with the amount and merchant info shown in EUR and BTC.</div>
+      </div>
+      <div class="how-card reveal reveal-delay-1">
+        <div class="how-num">2</div>
+        <div class="how-icon">👛</div>
+        <div class="how-title">Choose method</div>
+        <div class="how-text">Connect your OPNet wallet for instant sign-and-pay, or use a Bitcoin address from any wallet.</div>
+      </div>
+      <div class="how-card reveal reveal-delay-2">
+        <div class="how-num">3</div>
+        <div class="how-icon">🔐</div>
+        <div class="how-title">Authorize</div>
+        <div class="how-text">Review the transaction details and authorize the Bitcoin payment from your wallet.</div>
+      </div>
+      <div class="how-card reveal reveal-delay-3">
+        <div class="how-num">4</div>
+        <div class="how-icon">✅</div>
+        <div class="how-title">Confirmed</div>
+        <div class="how-text">Transaction ID returned. Merchant's onSuccess callback fires. Payment complete.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OPCREDIT -->
+<section class="section" id="opcredit" style="overflow:hidden;">
+  <div class="container">
+    <div class="sec-label reveal" style="color:#a78bfa;">OpCredit</div>
+    <h2 class="sec-title reveal reveal-delay-1">Pay Later.<br/><span style="background:linear-gradient(135deg,#a78bfa,#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Zero trust required.</span></h2>
+    <p class="sec-sub reveal reveal-delay-2">The world's first Bitcoin-native buy-now-pay-later — secured by an OPNet smart contract on Bitcoin Layer 1. No credit check, no identity, no risk for the buyer.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-top:24px;" class="opcredit-grid">
+
+      <!-- Left: steps -->
+      <div class="reveal">
+        <div class="opc-step-list">
+          <div class="opc-step">
+            <div class="opc-dot" style="background:rgba(139,92,246,0.15);border:1.5px solid rgba(139,92,246,0.4);">🔒</div>
+            <div class="opc-content">
+              <div class="opc-title">BTC locked in escrow — right now</div>
+              <div class="opc-sub">Your Bitcoin is locked in an OPNet smart contract. The merchant can see it but cannot touch it yet. You're protected from day one.</div>
+            </div>
+          </div>
+          <div class="opc-step">
+            <div class="opc-dot" style="background:rgba(59,130,246,0.15);border:1.5px solid rgba(59,130,246,0.4);">📦</div>
+            <div class="opc-content">
+              <div class="opc-title">Merchant ships — no payment yet</div>
+              <div class="opc-sub">The confirmed escrow acts as a payment guarantee. The merchant ships your order knowing the BTC is locked and real — but still unreleased.</div>
+            </div>
+          </div>
+          <div class="opc-step">
+            <div class="opc-dot" style="background:rgba(16,185,129,0.15);border:1.5px solid rgba(16,185,129,0.4);">✓</div>
+            <div class="opc-content">
+              <div class="opc-title">Confirm receipt → BTC released instantly</div>
+              <div class="opc-sub">Order arrived? Tap "Confirm Received" in OpPay and the BTC transfers to the merchant on-chain. Done in seconds.</div>
+            </div>
+          </div>
+          <div class="opc-step">
+            <div class="opc-dot" style="background:rgba(239,68,68,0.15);border:1.5px solid rgba(239,68,68,0.4);">↩</div>
+            <div class="opc-content">
+              <div class="opc-title">Return the order → full BTC refund</div>
+              <div class="opc-sub">Not happy? Dispute the escrow. Once the merchant confirms the return, your BTC comes straight back to your wallet. No questions asked.</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="opc-badge"><span style="color:#a78bfa;">🔒</span> Smart-contract secured</div>
+          <div class="opc-badge"><span style="color:#a78bfa;">🕵️</span> No identity required</div>
+          <div class="opc-badge"><span style="color:#a78bfa;">↩</span> 100% refundable</div>
+          <div class="opc-badge"><span style="color:#a78bfa;">⛓️</span> Bitcoin Layer 1</div>
+        </div>
+      </div>
+
+      <!-- Right: phone mockup -->
+      <div style="display:flex;justify-content:center;" class="reveal reveal-delay-2">
+        <div class="opc-phone">
+          <!-- Phone frame -->
+          <div class="opc-phone-notch"></div>
+          <div class="opc-phone-inner">
+            <div class="opc-modal-header">
+              <div style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;">
+                <div style="width:24px;height:24px;background:linear-gradient(135deg,#f7931a,#d4780f);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;">₿</div>
+                Op<span style="color:#f7931a;">Pay</span>
+              </div>
+              <div style="font-size:18px;color:#4a5568;cursor:pointer;">✕</div>
+            </div>
+            <div style="padding:10px 14px 6px;border-bottom:1px solid #1e2235;">
+              <div style="font-size:9px;color:#4a5568;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;">Paying to</div>
+              <div style="font-size:11px;font-weight:600;color:#bbb;margin-bottom:8px;">TechStore NL</div>
+              <div style="font-size:26px;font-weight:900;letter-spacing:-1px;color:white;">€ 129.95</div>
+              <div style="font-size:11px;color:#f7931a;background:rgba(247,147,26,0.1);border:1px solid rgba(247,147,26,0.2);border-radius:12px;padding:2px 8px;display:inline-block;margin-top:4px;">₿ 0.001289</div>
+            </div>
+            <div style="padding:10px 14px;">
+              <div style="font-size:10px;font-weight:700;color:#a78bfa;margin-bottom:8px;">OpCredit — Pay Later</div>
+              <!-- Escrow timeline in miniature -->
+              <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+                <div style="display:flex;gap:8px;align-items:flex-start;">
+                  <div style="width:22px;height:22px;border-radius:50%;background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.35);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;">🔒</div>
+                  <div style="font-size:10px;color:#9aa3b2;line-height:1.4;padding-top:4px;"><strong style="color:white;">Now:</strong> BTC locked in escrow</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:flex-start;">
+                  <div style="width:22px;height:22px;border-radius:50%;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;">📦</div>
+                  <div style="font-size:10px;color:#9aa3b2;line-height:1.4;padding-top:4px;"><strong style="color:white;">Merchant ships</strong> your order</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:flex-start;">
+                  <div style="width:22px;height:22px;border-radius:50%;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;">✓</div>
+                  <div style="font-size:10px;color:#9aa3b2;line-height:1.4;padding-top:4px;"><strong style="color:white;">You confirm</strong> → BTC released</div>
+                </div>
+              </div>
+              <div style="font-size:9px;color:#4a5568;background:rgba(0,0,0,0.3);border:1px solid #1e2235;border-radius:7px;padding:6px 8px;margin-bottom:10px;line-height:1.5;">🕵️ <strong style="color:#6b7280;">Fully anonymous.</strong> No name, email, or address required.</div>
+              <button style="width:100%;padding:10px;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(124,58,237,0.35);">🔒 Lock BTC in Escrow →</button>
+              <button style="width:100%;padding:7px;margin-top:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:#6b7280;border-radius:10px;font-size:11px;cursor:pointer;">← Back</button>
+            </div>
+            <!-- Escrow ID badge at bottom -->
+            <div style="padding:0 14px 12px;">
+              <div style="background:rgba(124,58,237,0.07);border:1px solid rgba(124,58,237,0.18);border-radius:8px;padding:7px 10px;text-align:center;">
+                <div style="font-size:9px;color:#6b7280;text-transform:uppercase;letter-spacing:0.4px;">Auto-releases in</div>
+                <div style="font-size:18px;font-weight:900;color:#a78bfa;">14 days</div>
+                <div style="font-size:9px;color:#4a5568;">or earlier when you confirm</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANONYMOUS / NO-KYC -->
+<section class="section" style="background:linear-gradient(180deg,transparent 0%,rgba(0,200,83,0.03) 50%,transparent 100%);">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;" class="anon-grid">
+
+      <!-- Left: big visual -->
+      <div class="reveal" style="text-align:center;">
+        <div style="display:inline-flex;flex-direction:column;gap:12px;align-items:flex-start;background:rgba(0,200,83,0.04);border:1px solid rgba(0,200,83,0.12);border-radius:24px;padding:28px 32px;">
+          <div style="font-size:48px;margin-bottom:4px;">🕵️</div>
+          <div style="font-size:22px;font-weight:900;color:white;line-height:1.2;">Pay without<br/>being watched.</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+            <div class="anon-row"><div class="anon-x">✗</div><span>No name required</span></div>
+            <div class="anon-row"><div class="anon-x">✗</div><span>No email required</span></div>
+            <div class="anon-row"><div class="anon-x">✗</div><span>No ID or passport</span></div>
+            <div class="anon-row"><div class="anon-x">✗</div><span>No address verification</span></div>
+            <div class="anon-row"><div class="anon-x">✗</div><span>No bank account needed</span></div>
+            <div class="anon-row"><div class="anon-x">✗</div><span>No country restrictions</span></div>
+          </div>
+          <div style="margin-top:8px;width:100%;padding:10px 16px;background:rgba(0,200,83,0.1);border:1px solid rgba(0,200,83,0.25);border-radius:12px;font-size:13px;font-weight:700;color:#10b981;text-align:center;">
+            ✓ Just a Bitcoin wallet. That's it.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: explanation -->
+      <div class="reveal reveal-delay-1">
+        <div class="sec-label" style="color:#10b981;">Privacy</div>
+        <h2 class="sec-title" style="font-size:36px;margin-bottom:16px;">Zero KYC.<br/><span style="color:#10b981;">Total anonymity.</span></h2>
+        <p style="font-size:16px;color:var(--sub);line-height:1.8;margin-bottom:24px;">Bitcoin was built to be permissionless. OpPay respects that. We never collect personal data. No registration, no verification, no surveillance — just peer-to-peer payments the way Satoshi intended.</p>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:28px;">
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <div style="width:38px;height:38px;border-radius:10px;background:rgba(0,200,83,0.1);border:1px solid rgba(0,200,83,0.2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;">🌍</div>
+            <div>
+              <div style="font-size:14px;font-weight:700;color:white;margin-bottom:3px;">Every currency — because it's Bitcoin</div>
+              <div style="font-size:13px;color:var(--muted);line-height:1.6;">OpPay displays prices in EUR, USD, GBP, JPY, CHF, AUD or CAD — but every payment settles in BTC on-chain. No currency conversion risk, no exchange markup.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <div style="width:38px;height:38px;border-radius:10px;background:rgba(0,200,83,0.1);border:1px solid rgba(0,200,83,0.2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;">🚫</div>
+            <div>
+              <div style="font-size:14px;font-weight:700;color:white;margin-bottom:3px;">No chargebacks — ever</div>
+              <div style="font-size:13px;color:var(--muted);line-height:1.6;">Bitcoin transactions are final. Unlike cards, no one can reverse a confirmed on-chain payment. Merchants receive funds — period.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <div style="width:38px;height:38px;border-radius:10px;background:rgba(0,200,83,0.1);border:1px solid rgba(0,200,83,0.2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;">⚡</div>
+            <div>
+              <div style="font-size:14px;font-weight:700;color:white;margin-bottom:3px;">Instant access, anywhere in the world</div>
+              <div style="font-size:13px;color:var(--muted);line-height:1.6;">No bank approval. No waiting periods. Whether you're in Amsterdam, Lagos, Buenos Aires or Taipei — OpPay works the same.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section class="section demo-section" id="demo">
+  <div class="container">
+    <div class="sec-label reveal">Live Demo</div>
+    <h2 class="sec-title reveal reveal-delay-1">Try it now</h2>
+    <p class="sec-sub reveal reveal-delay-2">Click any Pay button below to go through the full Bitcoin payment flow.</p>
+
+    <div class="cur-bar reveal">
+      <span class="cur-label">Currency:</span>
+      <div class="cur-btns">
+        <button class="cur-btn cur-active" data-cur="EUR" onclick="setCurrency('EUR')">🇪🇺 EUR</button>
+        <button class="cur-btn" data-cur="USD" onclick="setCurrency('USD')">🇺🇸 USD</button>
+        <button class="cur-btn" data-cur="GBP" onclick="setCurrency('GBP')">🇬🇧 GBP</button>
+        <button class="cur-btn" data-cur="JPY" onclick="setCurrency('JPY')">🇯🇵 JPY</button>
+        <button class="cur-btn" data-cur="CHF" onclick="setCurrency('CHF')">🇨🇭 CHF</button>
+        <button class="cur-btn" data-cur="AUD" onclick="setCurrency('AUD')">🇦🇺 AUD</button>
+        <button class="cur-btn" data-cur="CAD" onclick="setCurrency('CAD')">🇨🇦 CAD</button>
+      </div>
+    </div>
+
+    <div class="btc-ticker reveal">
+      <span id="live-btc-dot" style="width:7px;height:7px;border-radius:50%;background:#2a3450;flex-shrink:0;transition:background 0.3s;"></span>
+      <span id="live-btc-ticker">Loading live BTC price...</span>
+    </div>
+
+    <div class="shop-grid">
+      <div class="product reveal">
+        <div class="product-img" style="background:linear-gradient(135deg,#0d1020,#1a1030);">🎧</div>
+        <div class="product-body">
+          <div class="product-name">Wireless Headphones</div>
+          <div class="product-desc">Premium noise-cancelling, 30h battery, Hi-Fi audio.</div>
+          <div class="product-foot">
+            <div>
+              <div class="product-price" data-eur="89.99">€ 89.99</div>
+              <div class="product-btc" data-eur="89.99">≈ 0.00089 BTC</div>
+            </div>
+            <button class="oppay-btn" onclick="pay(89.99,'TechStore NL','Wireless Headphones #4821')">
+              <span class="btc-icon">₿</span> Pay
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="product reveal reveal-delay-1">
+        <div class="product-img" style="background:linear-gradient(135deg,#120d08,#1a1408);">👟</div>
+        <div class="product-body">
+          <div class="product-name">Running Shoes</div>
+          <div class="product-desc">Lightweight, size 42, perfect for daily training.</div>
+          <div class="product-foot">
+            <div>
+              <div class="product-price" data-eur="129.95">€ 129.95</div>
+              <div class="product-btc" data-eur="129.95">≈ 0.00129 BTC</div>
+            </div>
+            <button class="oppay-btn" onclick="pay(129.95,'SportShop','Running Shoes size 42 #7203')">
+              <span class="btc-icon">₿</span> Pay
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="product reveal reveal-delay-2">
+        <div class="product-img" style="background:linear-gradient(135deg,#080d10,#081420);">🌐</div>
+        <div class="product-body">
+          <div class="product-name">Monthly Subscription</div>
+          <div class="product-desc">Premium plan — unlimited access, priority support.</div>
+          <div class="product-foot">
+            <div>
+              <div class="product-price" data-eur="19.00">€ 19.00</div>
+              <div class="product-btc" data-eur="19.00">≈ 0.000188 BTC</div>
+            </div>
+            <button class="oppay-btn" onclick="pay(19.00,'GreenApp','Premium Monthly April 2026')">
+              <span class="btc-icon">₿</span> Pay
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="product reveal reveal-delay-3">
+        <div class="product-img" style="background:linear-gradient(135deg,#0d0d14,#0a0f20);">⚡</div>
+        <div class="product-body">
+          <div class="product-name">Custom Amount</div>
+          <div class="product-desc">Test OpPay with any amount you enter below.</div>
+          <div class="product-foot" style="flex-direction:column;align-items:stretch;gap:12px;">
+            <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:11px;padding:11px 16px;">
+              <span style="font-weight:700;font-size:16px;color:var(--muted);">€</span>
+              <input id="custom-amount" type="number" value="25.00" min="0.01" step="0.01"
+                style="flex:1;background:transparent;border:none;font-size:16px;font-weight:700;font-family:inherit;color:white;outline:none;"/>
+            </div>
+            <button class="oppay-btn" style="width:100%;justify-content:center;" onclick="payCustom()">
+              <span class="btc-icon">₿</span> Pay Custom Amount
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="log-panel reveal">
+      <div class="log-header">
+        <div class="log-title"><div class="log-live"></div> Payment Events</div>
+        <button class="log-clear" onclick="clearLog()">Clear</button>
+      </div>
+      <div class="log-box" id="log">
+        <div class="log-empty">No events yet — click Pay to test.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CODE -->
+<section class="section" id="code">
+  <div class="container">
+    <div class="sec-label reveal">Integration</div>
+    <h2 class="sec-title reveal reveal-delay-1">Add OpPay to your site</h2>
+    <p class="sec-sub reveal reveal-delay-2">One script tag. Two lines of JavaScript. Works on any website or framework.</p>
+    <div class="code-wrap reveal">
+      <div class="ctabs-bar">
+        <button class="ctab active" onclick="showTab('html')">HTML</button>
+        <button class="ctab" onclick="showTab('js')">JavaScript</button>
+        <button class="ctab" onclick="showTab('react')">React</button>
+      </div>
+      <div class="cblock active" id="tab-html"><span class="cm">&lt;!-- 1. Include in &lt;head&gt; --&gt;</span>
+<span class="ct">&lt;script</span> <span class="ca">src</span>=<span class="cv">"https://cdn.oppay.io/v1/pay.js"</span><span class="ct">&gt;&lt;/script&gt;</span>
+
+<span class="cm">&lt;!-- 2. Add a button — zero JS required --&gt;</span>
+<span class="ct">&lt;button</span>
+  <span class="ca">data-oppay</span>
+  <span class="ca">data-oppay-amount</span>=<span class="cv">"49.99"</span>
+  <span class="ca">data-oppay-btc</span>=<span class="cv">"0.000495"</span>
+  <span class="ca">data-oppay-merchant</span>=<span class="cv">"My Shop"</span>
+  <span class="ca">class</span>=<span class="cv">"oppay-btn"</span><span class="ct">&gt;</span>
+  ₿ Pay with Bitcoin
+<span class="ct">&lt;/button&gt;</span></div>
+      <div class="cblock" id="tab-js"><span class="co">OpPay</span>.<span class="cf">open</span>({
+  <span class="ca">amount</span>:      <span class="cn">49.99</span>,
+  <span class="ca">btc</span>:         <span class="cn">0.000495</span>,
+  <span class="ca">currency</span>:    <span class="cv">'USD'</span>,
+  <span class="ca">merchant</span>:    <span class="cv">'My Shop'</span>,
+  <span class="ca">description</span>: <span class="cv">'Order #1234'</span>,
+
+  <span class="ca">onSuccess</span>: (d) =&gt; {
+    console.<span class="cf">log</span>(<span class="cv">'Paid!'</span>, d.<span class="ca">txId</span>, d.<span class="ca">method</span>);
+  },
+  <span class="ca">onFailure</span>: (d) =&gt; {
+    console.<span class="cf">log</span>(<span class="cv">'Failed:'</span>, d.<span class="ca">reason</span>);
+  },
+  <span class="ca">onCancel</span>: () =&gt; console.<span class="cf">log</span>(<span class="cv">'Cancelled'</span>),
+});</div>
+      <div class="cblock" id="tab-react"><span class="ck">import</span> { <span class="co">useCallback</span> } <span class="ck">from</span> <span class="cv">'react'</span>;
+<span class="ck">import</span> <span class="cv">'oppay/pay.css'</span>;
+<span class="ck">import</span> { <span class="co">OpPay</span> } <span class="ck">from</span> <span class="cv">'oppay'</span>;
+
+<span class="ck">export function</span> <span class="cf">PayButton</span>({ amount, btc, merchant }) {
+  <span class="ck">const</span> handlePay = <span class="co">useCallback</span>(() =&gt; {
+    <span class="co">OpPay</span>.<span class="cf">open</span>({
+      amount, btc, merchant,
+      <span class="ca">onSuccess</span>: (d) =&gt; console.<span class="cf">log</span>(<span class="cv">'tx:'</span>, d.<span class="ca">txId</span>),
+    });
+  }, [amount, btc, merchant]);
+
+  <span class="ck">return</span> (
+    <span class="ct">&lt;button</span> <span class="ca">className</span>=<span class="cv">"oppay-btn"</span> <span class="ca">onClick</span>={handlePay}<span class="ct">&gt;</span>
+      ₿ Pay with Bitcoin
+    <span class="ct">&lt;/button&gt;</span>
+  );
+}</div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section pricing-section" id="pricing">
+  <div class="container" style="text-align:center;">
+    <div class="sec-label reveal">Pricing</div>
+    <h2 class="sec-title reveal reveal-delay-1">Totally free to use</h2>
+    <p class="sec-sub reveal reveal-delay-2" style="margin:0 auto 52px;">
+      No setup fees, no monthly costs, no markup. The only thing we take is <strong style="color:var(--orange)">0.01%</strong> per confirmed payment — that's just <strong style="color:var(--orange)">1 cent on €100</strong>. Our platform service fee to keep the infrastructure running.
+    </p>
+    <div class="pricing-grid reveal">
+      <div class="price-card">
+        <div class="price-num">€0</div>
+        <div class="price-title">Setup & Integration</div>
+        <div class="price-desc">No registration fee. Start accepting Bitcoin in minutes.</div>
+      </div>
+      <div class="price-card featured">
+        <div class="price-badge">ONLY COST</div>
+        <div class="price-num">0.01%</div>
+        <div class="price-title">Per Confirmed Transaction</div>
+        <div class="price-desc">Just 1 cent on €100. The lowest fee in the payment industry.</div>
+      </div>
+      <div class="price-card">
+        <div class="price-num">€0</div>
+        <div class="price-title">Monthly / Yearly</div>
+        <div class="price-desc">No subscriptions. You only pay when you actually get paid.</div>
+      </div>
+    </div>
+    <!-- Welcome Bonus Callout -->
+    <div class="reveal" style="max-width:620px; margin:0 auto 28px; background:linear-gradient(135deg,rgba(247,147,26,0.08),rgba(124,58,237,0.05)); border:1.5px solid rgba(247,147,26,0.25); border-radius:20px; padding:22px 26px; display:flex; align-items:flex-start; gap:16px; text-align:left;">
+      <div style="font-size:28px; flex-shrink:0; margin-top:2px;">🎉</div>
+      <div>
+        <div style="font-size:16px; font-weight:800; color:var(--text); margin-bottom:6px;">Your first <span style="color:var(--orange);">€100,000</span> in sales: completely free</div>
+        <div style="font-size:13px; color:var(--sub); line-height:1.7;">New merchants pay <strong style="color:var(--text);">zero fees</strong> on their first €100,000 of confirmed payments. After that, the standard 0.01% applies — still the lowest in the industry.</div>
+      </div>
+    </div>
+    <div class="price-compare reveal" style="margin:0 auto;">
+      <div class="price-compare-icon">₿</div>
+      <div class="price-compare-text">
+        <strong style="color:white;">Compare to traditional processors:</strong><br/>
+        Stripe charges ~2.9% + €0.30 per transaction. PayPal up to 3.49%.<br/>
+        With OpPay you pay <strong style="color:var(--orange)">0.01%</strong> — up to <strong style="color:var(--orange)">300× cheaper</strong>, and BTC goes directly to your wallet.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-banner">
+  <div class="cta-inner">
+    <h2 class="cta-title reveal">Ready to accept<br/><span style="color:var(--orange)">Bitcoin?</span></h2>
+    <p class="cta-sub reveal reveal-delay-1">Create your merchant account in 30 seconds. Free forever — just 0.01% per payment. No KYC. Every currency.</p>
+    <div class="cta-btns reveal reveal-delay-2">
+      <button class="btn-primary" onclick="window.location.href='setup.html'">Get Started Free →</button>
+      <button class="btn-outline" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Try Demo First</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-logo">
+        <div class="footer-logo-icon">₿</div>
+        <span>Op<span style="color:var(--orange)">Pay</span></span>
+      </div>
+      <div class="footer-desc">Bitcoin & OPNet payment SDK. No banks, no middlemen — real BTC on Layer 1.</div>
+    </div>
+    <div class="footer-links">
+      <div class="footer-col">
+        <div class="footer-col-title">Product</div>
+        <a href="#demo">Live Demo</a>
+        <a href="#how">How It Works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#code">Integration</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Merchants</div>
+        <a href="merchant.html">Dashboard</a>
+        <a href="merchant.html">API Keys</a>
+        <a href="merchant.html">Webhooks</a>
+        <a href="setup.html">Get Started</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Docs & Legal</div>
+        <a href="docs.html">Documentation</a>
+        <a href="docs.html#faq">FAQ</a>
+        <a href="docs.html#terms">Terms of Service</a>
+        <a href="docs.html#privacy">Privacy Policy</a>
+        <a href="docs.html#aml">AML Statement</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 OpPay · Bitcoin Layer 1 · <a href="docs.html#terms" style="color:var(--muted);text-decoration:none;">Terms</a> · <a href="docs.html#privacy" style="color:var(--muted);text-decoration:none;">Privacy</a></span>
+    <div class="footer-tag">
+      <div class="footer-tag-dot"></div>
+      <span>Demo only — no real BTC is transferred</span>
+    </div>
+  </div>
+</footer>
+
+
+<!-- ===== OPPAY SDK ===== -->
+<script>
+(function(g){'use strict';
+let overlay=null,opts={},_demoAddr='',_qrPollTimer=null;
+// Supported currencies: code → { locale, label, rate vs EUR }
+const CURRENCIES={
+  EUR:{locale:'nl-NL',label:'EUR',symbol:'€',rate:1},
+  USD:{locale:'en-US',label:'USD',symbol:'$',rate:1.08},
+  GBP:{locale:'en-GB',label:'GBP',symbol:'£',rate:0.86},
+  JPY:{locale:'ja-JP',label:'JPY',symbol:'¥',rate:162},
+  CHF:{locale:'de-CH',label:'CHF',symbol:'Fr',rate:0.98},
+  AUD:{locale:'en-AU',label:'AUD',symbol:'A$',rate:1.65},
+  CAD:{locale:'en-CA',label:'CAD',symbol:'C$',rate:1.47},
+};
+function fmtAmount(n,cur){const c=CURRENCIES[cur]||CURRENCIES.EUR;return new Intl.NumberFormat(c.locale,{style:'currency',currency:c.label}).format(n);}
+function fmtBtc(n){return n.toFixed(8).replace(/\.?0+$/,'')+' BTC';}
+function qrHtml(){const pat=[[1,1,1,1,1,1,1,0,1,0],[1,0,0,0,0,0,1,0,0,1],[1,0,1,1,1,0,1,0,1,0],[1,0,1,1,1,0,1,0,0,1],[1,0,1,1,1,0,1,0,1,1],[1,0,0,0,0,0,1,0,1,0],[1,1,1,1,1,1,1,0,0,1],[0,0,0,0,0,0,0,0,1,0],[1,0,1,1,0,1,1,0,1,1],[0,1,0,0,1,1,0,1,0,1]];return pat.flat().map(c=>`<div class="op-qr-cell${c?' b':''}"></div>`).join('');}
+
+function modal(o){
+  const cur=o.currency||'EUR';
+  const ef=fmtAmount(o.amount,cur),eb=fmtBtc(o.btc||0);
+  const addr='bc1q'+Math.random().toString(36).slice(2,12)+'opnet'+Math.random().toString(36).slice(2,8);
+  _demoAddr=addr; // stored for QR generation after modal is in DOM
+  const shortAddr=addr.slice(0,12)+'…'+addr.slice(-6);
+  return `<div class="oppay-overlay" id="op-ov">
+<div class="oppay-modal">
+  <div class="op-header">
+    <div class="op-header-row">
+      <div class="op-logo"><div class="op-logo-icon">₿</div><div class="op-logo-text">Op<span>Pay</span></div></div>
+      <button class="op-close" id="op-x">&times;</button>
+    </div>
+    <div class="op-merchant-label">Paying to</div>
+    <div class="op-merchant-name">${o.merchant}</div>
+    <div class="op-amount-row">
+      <div class="op-amount-eur">${ef}</div>
+      <div class="op-amount-btc">₿ ${eb}</div>
+    </div>
+  </div>
+  <div class="op-dots"><div class="op-dot active"></div><div class="op-dot"></div><div class="op-dot"></div><div class="op-dot"></div></div>
+  <div class="op-body">
+    <div class="op-step op-active" id="os0">
+      <div class="op-step-title">Choose payment method</div>
+      <div class="op-step-sub">Select how you want to pay with Bitcoin</div>
+      <div class="op-methods">
+        <button class="op-method" id="m-opnet" onclick="selMethod('opnet')" type="button">
+          <div class="op-method-icon" style="background:rgba(247,147,26,0.1);">📱</div>
+          <div class="op-method-info"><div class="op-method-name">OPNet Wallet App</div><div class="op-method-desc">Scan QR with OPNet app — no browser connection</div></div>
+          <div class="op-method-badge">SAFEST</div>
+        </button>
+        <button class="op-method" id="m-btcaddr" onclick="selMethod('btcaddr')" type="button">
+          <div class="op-method-icon" style="background:rgba(247,147,26,0.08);">₿</div>
+          <div class="op-method-info"><div class="op-method-name">Bitcoin Address</div><div class="op-method-desc">Scan QR or copy address — any Bitcoin wallet</div></div>
+          <div class="op-method-badge" style="background:rgba(6,182,212,0.12);color:#06b6d4;border-color:rgba(6,182,212,0.25);">UNIVERSAL</div>
+        </button>
+        <button class="op-method opcredit" id="m-opcredit" onclick="selMethod('opcredit')" type="button">
+          <div class="op-method-icon purple">🔒</div>
+          <div class="op-method-info"><div class="op-method-name" style="color:#a78bfa;">OpCredit — Pay Later</div><div class="op-method-desc">Lock BTC in escrow · Confirm after delivery · Refundable</div></div>
+          <div class="opcredit-badge">BUYER PROTECTED</div>
+        </button>
+      </div>
+      <button class="op-btn op-btn-orange" id="op-continue" disabled onclick="goStep1()">Continue →</button>
+      <div class="op-security"><span>🔒</span> Secured by OPNet · Bitcoin Layer 1</div>
+    </div>
+    <div class="op-step" id="os1-opnet">
+      <div class="op-step-title">Scan with OPNet App</div>
+      <div class="op-step-sub">Like iDEAL — open the app, tap scan, point at this code</div>
+      <div class="op-ideal-card">
+        <div class="op-ideal-qr-box">
+          <div id="op-opnet-qr"></div>
+          <div class="op-ideal-qr-logo">₿</div>
+        </div>
+        <div class="op-ideal-amount">
+          <span class="op-ideal-btc">₿ ${eb}</span>
+          <span class="op-ideal-fiat">${ef}</span>
+        </div>
+        <div class="op-ideal-status" id="op-opnet-status">
+          <div class="op-ideal-pulse"></div>Waiting for payment...
+        </div>
+        <div class="op-ideal-howto">
+          <div class="op-ideal-step"><div class="op-ideal-num">1</div>Open OPNet wallet app</div>
+          <div class="op-ideal-step"><div class="op-ideal-num">2</div>Tap the scan button</div>
+          <div class="op-ideal-step"><div class="op-ideal-num">3</div>Point at this QR code</div>
+          <div class="op-ideal-step"><div class="op-ideal-num">4</div>Confirm in app — done!</div>
+        </div>
+      </div>
+      <button id="op-opnet-deeplink" class="op-btn op-btn-ghost" style="margin-bottom:8px;">📱 Already on phone? Open OPNet App →</button>
+      <button class="op-btn op-btn-orange" onclick="openHostedCheckout()" style="margin-bottom:8px;background:rgba(247,147,26,0.12);border:1.5px solid rgba(247,147,26,0.3);color:var(--orange);">🖥️ Connect Desktop Wallet — Secure page →</button>
+      <button class="op-btn op-btn-ghost" onclick="if(_qrPollTimer){clearInterval(_qrPollTimer);_qrPollTimer=null;}setStep(0);">← Back</button>
+    </div>
+    <div class="op-step" id="os1-btcaddr">
+      <div class="op-step-title">Send Bitcoin to this address</div>
+      <div class="op-step-sub">Open any Bitcoin wallet, scan the QR or copy the address</div>
+      <div class="op-qr-wrap"><div class="op-qr">${qrHtml()}</div></div>
+      <div class="op-wallet-addr" style="margin-bottom:10px;">
+        <div class="op-wallet-addr-label">Bitcoin address</div>
+        <div class="op-wallet-addr-value" id="btc-addr-display" style="cursor:pointer;" title="Click to copy">${addr}</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <button onclick="copyBtcAddr('${addr}')" style="flex:1;background:rgba(247,147,26,0.1);border:1px solid rgba(247,147,26,0.25);color:var(--orange);border-radius:10px;padding:9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.15s;" id="copy-addr-btn">📋 Copy Address</button>
+        <button onclick="openWalletUri('bitcoin:${addr}?amount=${o.btc||0}&label=${encodeURIComponent(o.merchant||'OpPay')}')" style="flex:1;background:rgba(247,147,26,0.1);border:1px solid rgba(247,147,26,0.25);color:var(--orange);border-radius:10px;padding:9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.15s;">🔗 Open Wallet</button>
+      </div>
+      <div style="background:rgba(247,147,26,0.05);border:1px solid rgba(247,147,26,0.15);border-radius:10px;padding:10px 13px;margin-bottom:14px;font-size:11px;color:#6b7280;line-height:1.6;">
+        ⚠️ Send exactly <strong style="color:var(--orange);">₿ ${o.btc||0}</strong> to this address. Sending a different amount may delay processing.
+      </div>
+      <button class="op-btn op-btn-orange" onclick="goConfirm()">I've sent the BTC →</button>
+      <button class="op-btn op-btn-ghost" onclick="setStep(0)">← Back</button>
+    </div>
+    <div class="op-step" id="os1-opcredit">
+      <div class="op-step-title" style="color:#a78bfa;">OpCredit — Pay Later</div>
+      <div class="op-step-sub">Bitcoin escrow · No identity needed · 100% refundable</div>
+      <div class="escrow-timeline">
+        <div class="escrow-tl-item"><div class="escrow-tl-dot" style="background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.3);">🔒</div><div class="escrow-tl-content"><div class="escrow-tl-title">Now — BTC locked in escrow</div><div class="escrow-tl-sub">Your ${eb} is locked in an OPNet smart contract. The merchant cannot touch it yet.</div></div></div>
+        <div class="escrow-tl-item"><div class="escrow-tl-dot" style="background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);">📦</div><div class="escrow-tl-content"><div class="escrow-tl-title">Merchant ships your order</div><div class="escrow-tl-sub">The merchant sees the escrow is locked and ships your order without receiving payment yet.</div></div></div>
+        <div class="escrow-tl-item"><div class="escrow-tl-dot" style="background:rgba(0,200,83,0.15);border:1px solid rgba(0,200,83,0.3);">✓</div><div class="escrow-tl-content"><div class="escrow-tl-title">Confirm receipt → BTC released to merchant</div><div class="escrow-tl-sub">Click "Confirm Received" after delivery and BTC goes to merchant instantly.</div></div></div>
+        <div class="escrow-tl-item"><div class="escrow-tl-dot" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);">↩</div><div class="escrow-tl-content"><div class="escrow-tl-title">Return order → BTC refunded to you</div><div class="escrow-tl-sub">If you want to return, dispute the escrow and BTC comes back to your wallet.</div></div></div>
+      </div>
+      <div style="background:rgba(0,0,0,0.3);border:1px solid #1e2235;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:12px;color:#4a5568;line-height:1.6;">🕵️ <strong style="color:#6b7280;">Fully anonymous.</strong> No name, email, or address required.</div>
+      <button class="op-btn op-btn-purple" onclick="goConfirm()">🔒 Lock BTC in Escrow →</button>
+      <button class="op-btn op-btn-ghost" onclick="setStep(0)">← Back</button>
+    </div>
+    <div class="op-step" id="os2">
+      <div class="op-step-title" id="confirm-title">Confirm payment</div>
+      <div class="op-step-sub" id="confirm-sub">Review your transaction before authorizing</div>
+      <div class="op-summary">
+        <div class="op-summary-row"><span>Merchant</span><span>${o.merchant}</span></div>
+        <div class="op-summary-row"><span>Description</span><span>${o.description||'Bitcoin payment'}</span></div>
+        <div class="op-summary-row"><span>Method</span><span id="confirm-method">—</span></div>
+        <div class="op-summary-row" id="confirm-extra-row" style="display:none"><span id="confirm-extra-label">—</span><span id="confirm-extra-val">—</span></div>
+        <div class="op-summary-row"><span>Network fee</span><span>~0.000003 BTC</span></div>
+        <div class="op-summary-row total"><span>Total</span><span>₿ ${eb}</span></div>
+      </div>
+      <button class="op-btn op-btn-orange" id="confirm-authorize-btn" onclick="goProcess()">🔐 Authorize &amp; Send</button>
+      <button class="op-btn op-btn-ghost" onclick="setStep(1)">← Back</button>
+    </div>
+    <div class="op-step" id="os3">
+      <div class="op-processing">
+        <div class="op-btc-spinner"><div class="op-btc-spinner-ring" id="proc-ring"></div><div class="op-btc-spinner-icon" id="proc-icon">₿</div></div>
+        <div class="op-proc-title" id="proc-title">Broadcasting transaction...</div>
+        <div class="op-proc-sub" id="proc-sub">Please wait while your payment is confirmed</div>
+        <div class="op-proc-steps" id="proc-steps">
+          <div class="op-proc-step active" id="ps1"><div class="op-proc-step-dot"></div>Signing transaction</div>
+          <div class="op-proc-step" id="ps2"><div class="op-proc-step-dot"></div>Broadcasting to Bitcoin network</div>
+          <div class="op-proc-step" id="ps3"><div class="op-proc-step-dot"></div>Waiting for OPNet confirmation</div>
+        </div>
+      </div>
+    </div>
+    <div class="op-step" id="os4"><div id="os4-content"></div></div>
+  </div>
+</div>
+</div>`;
+}
+
+let curMethod='opnet';
+g.selMethod=function(m){
+  curMethod=m;
+  document.querySelectorAll('.op-method').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('m-'+m).classList.add('selected');
+  const btn=document.getElementById('op-continue');
+  btn.disabled=false;
+  if(m==='opcredit'){btn.style.background='linear-gradient(135deg,#7c3aed,#6d28d9)';btn.style.boxShadow='0 4px 16px rgba(124,58,237,0.35)';}
+  else{btn.style.background='';btn.style.boxShadow='';}
+};
+
+g.copyBtcAddr=function(addr){
+  navigator.clipboard.writeText(addr).catch(()=>{});
+  const btn=document.getElementById('copy-addr-btn');
+  if(btn){btn.textContent='✓ Copied!';btn.style.color='#00c853';setTimeout(()=>{btn.textContent='📋 Copy Address';btn.style.color='';},2000);}
+};
+g.openWalletUri=function(uri){window.location.href=uri;};
+
+g.setStep=function(n){
+  ['os0','os1-opnet','os1-btcaddr','os1-opcredit','os2','os3','os4'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('op-active');});
+  const dots=document.querySelectorAll('.op-dot');
+  dots.forEach((d,i)=>d.classList.toggle('active',i===Math.min(n,3)));
+  if(n===0)document.getElementById('os0').classList.add('op-active');
+  else if(n===1){const map={opnet:'os1-opnet',btcaddr:'os1-btcaddr',opcredit:'os1-opcredit'};document.getElementById(map[curMethod]||'os1-opnet').classList.add('op-active');}
+  else if(n===2)document.getElementById('os2').classList.add('op-active');
+  else if(n===3)document.getElementById('os3').classList.add('op-active');
+  else if(n===4)document.getElementById('os4').classList.add('op-active');
+};
+
+g.goStep1=function(){setStep(1);if(curMethod==='opnet')startOpnetQrFlow();};
+
+g.goConfirm=function(){
+  const isCredit=curMethod==='opcredit';
+  const isBtc=curMethod==='btcaddr';
+  document.getElementById('confirm-title').textContent=isCredit?'Lock BTC in Escrow':isBtc?'Confirm BTC transfer':'Confirm payment';
+  document.getElementById('confirm-sub').textContent=isCredit?'Your BTC will be locked — merchant ships first':isBtc?'Confirming you have sent the Bitcoin':'Review your transaction before authorizing';
+  document.getElementById('confirm-method').textContent=isCredit?'🔒 OpCredit Escrow':isBtc?'₿ Bitcoin Address':'🔗 OPNet Wallet';
+  const extraRow=document.getElementById('confirm-extra-row');
+  if(isCredit){
+    extraRow.style.display='';
+    document.getElementById('confirm-extra-label').textContent='Escrow duration';
+    document.getElementById('confirm-extra-val').textContent='14 days auto-release';
+    document.getElementById('confirm-authorize-btn').textContent='🔒 Lock in OPNet Escrow';
+    document.getElementById('confirm-authorize-btn').style.background='linear-gradient(135deg,#7c3aed,#6d28d9)';
+  } else if(isBtc){
+    extraRow.style.display='';
+    document.getElementById('confirm-extra-label').textContent='Confirmation';
+    document.getElementById('confirm-extra-val').textContent='1–3 Bitcoin blocks';
+    document.getElementById('confirm-authorize-btn').textContent='✓ I sent the BTC — monitor now';
+    document.getElementById('confirm-authorize-btn').style.background='';
+  } else {
+    extraRow.style.display='none';
+    document.getElementById('confirm-authorize-btn').textContent='🔐 Authorize & Send';
+    document.getElementById('confirm-authorize-btn').style.background='';
+  }
+  setStep(2);
+};
+
+g.goProcess=function(){
+  setStep(3);
+  const isCredit=curMethod==='opcredit';
+  const isBtc=curMethod==='btcaddr';
+  if(isCredit){
+    document.getElementById('proc-ring').style.borderTopColor='#7c3aed';
+    document.getElementById('proc-icon').textContent='🔒';
+    document.getElementById('proc-title').textContent='Locking BTC in escrow...';
+    document.getElementById('proc-sub').textContent='OPNet smart contract deploying';
+    const steps=[{id:'ps1',text:'Signing escrow transaction'},{id:'ps2',text:'Deploying OPNet escrow contract'},{id:'ps3',text:'BTC locked — awaiting confirmation'}];
+    steps.forEach(s=>{const el=document.getElementById(s.id);if(el)el.lastChild.textContent=s.text;});
+  } else if(isBtc){
+    document.getElementById('proc-ring').style.borderTopColor='#f7931a';
+    document.getElementById('proc-icon').textContent='₿';
+    document.getElementById('proc-title').textContent='Monitoring Bitcoin network...';
+    document.getElementById('proc-sub').textContent='Scanning for your transaction';
+    const steps=[{id:'ps1',text:'Scanning for incoming transaction'},{id:'ps2',text:'Transaction detected in mempool'},{id:'ps3',text:'Waiting for block confirmation'}];
+    steps.forEach(s=>{const el=document.getElementById(s.id);if(el)el.lastChild.textContent=s.text;});
+  }
+  const procSteps=[{id:'ps1',delay:700},{id:'ps2',delay:1700},{id:'ps3',delay:2900}];
+  procSteps.forEach(({id,delay},i)=>{
+    setTimeout(()=>{
+      if(i>0){const prev=document.getElementById(procSteps[i-1].id);if(prev)prev.className='op-proc-step done';}
+      const el=document.getElementById(id);
+      if(el)el.className='op-proc-step '+(i===procSteps.length-1?'done':'active');
+    },delay);
+  });
+  setTimeout(()=>{
+    const ok=true; // demo always succeeds
+    const tx='0x'+Array.from({length:16},()=>Math.floor(Math.random()*16).toString(16)).join('')+'...';
+    const escrowId=isCredit?'ESC-'+Math.random().toString(36).slice(2,10).toUpperCase():null;
+    try{const txs=JSON.parse(localStorage.getItem('oppay_transactions')||'[]');txs.push({txId:tx,amount:opts.amount,currency:opts.currency||'EUR',btc:opts.btc||0,description:opts.description||'Payment',method:curMethod,status:isCredit&&ok?'escrowed':ok?'confirmed':'failed',escrowId,escrowRelease:isCredit&&ok?Date.now()+(14*24*60*60*1000):null,time:Date.now(),_new:true});localStorage.setItem('oppay_transactions',JSON.stringify(txs));}catch(e){}
+    isCredit?showEscrowResult(ok,tx,escrowId):showResult(ok,tx);
+  },4000);
+};
+
+function showResult(ok,tx){
+  const el=document.getElementById('os4-content');
+  if(ok){el.innerHTML=`<div class="op-result"><div class="op-result-ring ok">✓</div><div class="op-result-title ok">Payment Confirmed!</div><div class="op-result-sub">Your Bitcoin transaction was broadcast and accepted.</div><div class="op-conf-badge">✓ &nbsp;1 OPNet confirmation</div><br/><div class="op-txid">${tx}</div><button class="op-btn op-btn-green" id="r-done">← Back to shop</button></div>`;}
+  else{el.innerHTML=`<div class="op-result"><div class="op-result-ring fail">✗</div><div class="op-result-title fail">Transaction Failed</div><div class="op-result-sub">The transaction was rejected. Please try again.</div><div class="op-txid">${tx}</div><button class="op-btn op-btn-orange" id="r-retry">↺ &nbsp;Try Again</button><button class="op-btn op-btn-ghost" id="r-cancel">Cancel</button></div>`;}
+  setStep(4);
+  const done=document.getElementById('r-done');if(done)done.onclick=()=>{close();if(ok&&opts.onSuccess)opts.onSuccess({txId:tx,method:curMethod,amount:opts.amount,currency:opts.currency||'EUR'});};
+  const retry=document.getElementById('r-retry');if(retry)retry.onclick=()=>{close();if(opts.onFailure)opts.onFailure({txId:tx,reason:'rejected'});};
+  const can=document.getElementById('r-cancel');if(can)can.onclick=()=>{close();if(opts.onFailure)opts.onFailure({txId:tx,reason:'cancelled'});};
+}
+
+function showEscrowResult(ok,tx,escrowId){
+  const el=document.getElementById('os4-content');
+  if(ok){
+    const releaseDate=new Date(Date.now()+14*24*60*60*1000).toLocaleDateString(undefined,{day:'2-digit',month:'long',year:'numeric'});
+    el.innerHTML=`<div class="escrow-success">
+<div class="escrow-icon">🔒</div>
+<div class="op-result-title ok" style="color:#a78bfa;">BTC Locked in Escrow!</div>
+<div class="op-result-sub">The merchant will now ship your order. Your BTC is safe.</div>
+<div class="escrow-id">${escrowId}</div>
+<div class="escrow-countdown">
+  <div class="escrow-countdown-label">Auto-releases to merchant in</div>
+  <div class="escrow-countdown-days">14 days</div>
+  <div class="escrow-countdown-sub">on ${releaseDate} — or earlier when you confirm receipt</div>
+</div>
+<button class="op-btn-confirm-receipt" id="r-confirm-receipt" style="margin-bottom:8px;">✓ Confirm Received (release to merchant)</button>
+<button id="r-return" style="width:100%;padding:12px;background:rgba(239,68,68,0.08);border:1.5px solid rgba(239,68,68,0.25);color:#f87171;border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s;margin-bottom:8px;" onmouseover="this.style.background='rgba(239,68,68,0.15)'" onmouseout="this.style.background='rgba(239,68,68,0.08)'">↩ Return Order (get BTC refund)</button>
+<button class="op-btn op-btn-ghost" id="r-done">← Back to shop</button>
+</div>`;
+  }else{
+    el.innerHTML=`<div class="op-result"><div class="op-result-ring fail">✗</div><div class="op-result-title fail">Escrow Failed</div><div class="op-result-sub">Could not deploy the escrow contract. Please try again.</div><div class="op-txid">${tx}</div><button class="op-btn op-btn-purple" id="r-retry" style="margin-bottom:0">↺ &nbsp;Try Again</button><button class="op-btn op-btn-ghost" id="r-cancel">Cancel</button></div>`;
+  }
+  setStep(4);
+  const done=document.getElementById('r-done');if(done)done.onclick=()=>{close();if(ok&&opts.onSuccess)opts.onSuccess({txId:tx,method:'opcredit',escrowId,amount:opts.amount,currency:opts.currency||'EUR'});};
+  const cr=document.getElementById('r-confirm-receipt');
+  if(cr)cr.onclick=()=>{
+    cr.textContent='✓ Receipt confirmed — BTC released to merchant!';cr.style.background='rgba(0,200,83,0.15)';cr.style.color='#00c853';cr.style.borderColor='rgba(0,200,83,0.3)';cr.disabled=true;
+    const ret=document.getElementById('r-return');if(ret)ret.style.display='none';
+    try{const txs=JSON.parse(localStorage.getItem('oppay_transactions')||'[]');const t=txs.find(t=>t.escrowId===escrowId);if(t){t.status='confirmed';t.escrowReleased=true;localStorage.setItem('oppay_transactions',JSON.stringify(txs));}}catch(e){}
+    setTimeout(()=>{close();if(opts.onSuccess)opts.onSuccess({txId:tx,method:'opcredit',escrowId,amount:opts.amount,currency:opts.currency||'EUR'});},1000);
+  };
+  const ret=document.getElementById('r-return');
+  if(ret)ret.onclick=async()=>{
+    ret.disabled=true;
+    ret.textContent='⏳ Submitting return request...';
+    const sessionId=opts.session_id||null;
+    const apiBase=opts._apiBase||'';
+    if(sessionId){
+      try{
+        const r=await fetch(`${apiBase}/api/sessions/${sessionId}/refund`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason:'customer_return'})});
+        const d=await r.json();
+        if(!r.ok){ret.textContent='↩ Return Order (get BTC refund)';ret.disabled=false;alert(d.error||'Could not submit return');return;}
+      }catch(e){ret.textContent='↩ Return Order (get BTC refund)';ret.disabled=false;return;}
+    }
+    ret.textContent='⏳ Return requested — awaiting merchant confirmation';
+    ret.style.color='#fbbf24';ret.style.borderColor='rgba(251,191,36,0.3)';ret.style.background='rgba(251,191,36,0.08)';
+    if(cr)cr.style.display='none';
+    const infoBox=document.createElement('div');
+    infoBox.style.cssText='font-size:12px;color:#9aa3b2;text-align:center;margin-top:10px;padding:10px 12px;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:10px;line-height:1.7;';
+    infoBox.innerHTML='📦 Ship the product back to the merchant.<br>Once they confirm receipt of the goods, your BTC will be refunded.<br><strong style="color:#fbbf24">Auto-approved after 7 days if merchant does not respond.</strong>';
+    ret.parentNode.insertBefore(infoBox,ret.nextSibling);
+    try{const txs=JSON.parse(localStorage.getItem('oppay_transactions')||'[]');const t=txs.find(t=>t.escrowId===escrowId);if(t){t.status='return_requested';localStorage.setItem('oppay_transactions',JSON.stringify(txs));}}catch(e){}
+    if(sessionId){
+      const pollTimer=setInterval(async()=>{
+        try{
+          const r=await fetch(`${apiBase}/api/sessions/${sessionId}`);
+          const s=await r.json();
+          if(s.status==='refunded'){
+            clearInterval(pollTimer);
+            ret.textContent='✓ Merchant confirmed — BTC returned to your wallet';
+            ret.style.color='#00c853';ret.style.borderColor='rgba(0,200,83,0.3)';ret.style.background='rgba(0,200,83,0.08)';
+            infoBox.innerHTML='✅ Your BTC has been returned. Check your wallet.';
+            try{const txs=JSON.parse(localStorage.getItem('oppay_transactions')||'[]');const t=txs.find(t=>t.escrowId===escrowId);if(t){t.status='refunded';localStorage.setItem('oppay_transactions',JSON.stringify(txs));}}catch(e){}
+            setTimeout(()=>{close();if(opts.onFailure)opts.onFailure({txId:tx,reason:'returned',escrowId});},2000);
+          }
+        }catch(e){}
+      },5000);
+    }
+  };
+  const retry=document.getElementById('r-retry');if(retry)retry.onclick=()=>{close();if(opts.onFailure)opts.onFailure({txId:tx,reason:'escrow_failed'});};
+  const can=document.getElementById('r-cancel');if(can)can.onclick=()=>{close();if(opts.onFailure)opts.onFailure({txId:tx,reason:'cancelled'});};
+}
+
+// ─── Hosted secure checkout ────────────────────────────────────────────────
+function openHostedCheckout(){
+  const base=opts._checkoutUrl||'checkout.html';
+  const p=new URLSearchParams({
+    amount:  opts.amount||0,
+    currency:opts.currency||'EUR',
+    btc:     opts.btc||0,
+    merchant:opts.merchant||'OpPay',
+    desc:    opts.description||'Bitcoin payment',
+    session: opts.session_id||'',
+    return_url: window.location.href,
+  });
+  if(_qrPollTimer){clearInterval(_qrPollTimer);_qrPollTimer=null;}
+  close();
+  window.location.href=`${base}?${p.toString()}`;
+}
+
+// ─── OPNet QR scan flow ────────────────────────────────────────────────────
+async function startOpnetQrFlow(){
+  if(_qrPollTimer){clearInterval(_qrPollTimer);_qrPollTimer=null;}
+  let btcAddress=opts.btc_address||_demoAddr;
+  const sessionId=opts.session_id||null;
+  const apiBase=opts._apiBase||'';
+  if(sessionId){
+    try{
+      const r=await fetch(`${apiBase}/api/sessions/${sessionId}`);
+      const s=await r.json();
+      if(s.btc_address)btcAddress=s.btc_address;
+    }catch(e){}
+  }
+  const uri=`bitcoin:${btcAddress}?amount=${opts.btc||0}&label=${encodeURIComponent(opts.merchant||'OpPay')}&message=${encodeURIComponent(opts.description||'Bitcoin payment')}`;
+  const container=document.getElementById('op-opnet-qr');
+  if(container){
+    container.innerHTML='';
+    if(window.QRCode){
+      new QRCode(container,{text:uri,width:172,height:172,colorDark:'#1a0a00',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    }else{
+      const img=document.createElement('img');
+      img.src=`https://api.qrserver.com/v1/create-qr-code/?size=172x172&data=${encodeURIComponent(uri)}`;
+      img.width=172;img.height=172;img.style.borderRadius='4px';
+      container.appendChild(img);
+    }
+  }
+  const dl=document.getElementById('op-opnet-deeplink');
+  if(dl)dl.onclick=()=>{window.location.href=uri;};
+  const setStatus=(html,color)=>{const el=document.getElementById('op-opnet-status');if(el){el.innerHTML=html;if(color)el.style.color=color;}};
+  if(sessionId){
+    _qrPollTimer=setInterval(async()=>{
+      try{
+        const r=await fetch(`${apiBase}/api/sessions/${sessionId}`);
+        const s=await r.json();
+        if(s.status==='detected'){
+          setStatus('<div class="op-ideal-pulse" style="background:#fbbf24;"></div>Payment detected — confirming on Bitcoin network...','#fbbf24');
+        }else if(s.status==='confirmed'){
+          clearInterval(_qrPollTimer);_qrPollTimer=null;
+          setStatus('<div class="op-ideal-pulse" style="background:#00c853;"></div>Payment confirmed!','#00c853');
+          setTimeout(()=>{setStep(3);setTimeout(()=>showResult(true,s.tx_hash||'confirmed'),1200);},500);
+        }
+      }catch(e){}
+    },5000);
+  }else{
+    const t1=Math.random()*4000+5000;
+    setTimeout(()=>{
+      setStatus('<div class="op-ideal-pulse" style="background:#fbbf24;"></div>Payment detected — confirming...','#fbbf24');
+      setTimeout(()=>{
+        const tx='0x'+Array.from({length:16},()=>Math.floor(Math.random()*16).toString(16)).join('');
+        setStatus('<div class="op-ideal-pulse" style="background:#00c853;"></div>Payment confirmed!','#00c853');
+        setTimeout(()=>{setStep(3);setTimeout(()=>showResult(true,tx),1200);},600);
+      },2000);
+    },t1);
+  }
+}
+
+function open(o){
+  if(overlay)return;
+  opts=o||{};curMethod='opnet';
+  const w=document.createElement('div');w.innerHTML=modal(o);overlay=w.firstElementChild;
+  document.body.appendChild(overlay);document.body.style.overflow='hidden';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>overlay.classList.add('oppay-visible')));
+  document.getElementById('op-x').onclick=()=>{close();if(o.onCancel)o.onCancel();};
+  overlay.onclick=(e)=>{if(e.target===overlay){close();if(o.onCancel)o.onCancel();}};
+  document._opEsc=(e)=>{if(e.key==='Escape'){close();if(o.onCancel)o.onCancel();}};
+  document.addEventListener('keydown',document._opEsc);
+}
+
+function close(){
+  if(!overlay)return;
+  if(_qrPollTimer){clearInterval(_qrPollTimer);_qrPollTimer=null;}
+  overlay.classList.remove('oppay-visible');
+  document.body.style.overflow='';
+  document.removeEventListener('keydown',document._opEsc);
+  setTimeout(()=>{if(overlay){overlay.remove();overlay=null;}},350);
+}
+
+g.OpPay={open,close,version:'1.0.0'};
+})(window);
+</script>
+
+<!-- PAGE LOGIC -->
+<script>
+const CUR_SYMBOLS={EUR:'€',USD:'$',GBP:'£',JPY:'¥',CHF:'Fr.',AUD:'A$',CAD:'C$'};
+const FALLBACK_BTC={eur:97000,usd:105000,gbp:83000,jpy:15500000,chf:95000,aud:163000,cad:145000};
+let demoCurrentency='EUR';
+let _liveBtc=null,_liveBtcTs=0;
+
+async function getLiveBtc(){
+  if(_liveBtc&&Date.now()-_liveBtcTs<60000)return _liveBtc;
+  try{
+    const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur,usd,gbp,jpy,chf,aud,cad',{signal:AbortSignal.timeout(6000)});
+    const d=await r.json();
+    _liveBtc=d.bitcoin;_liveBtcTs=Date.now();
+    const dot=document.getElementById('live-btc-dot');if(dot)dot.style.background='#10b981';
+    const tick=document.getElementById('live-btc-ticker');
+    if(tick){const c=demoCurrentency.toLowerCase();const p=_liveBtc[c]||_liveBtc.eur;tick.innerHTML=`<strong style="color:var(--orange);">₿1 = ${new Intl.NumberFormat(undefined,{style:'currency',currency:demoCurrentency}).format(p)}</strong> &nbsp;·&nbsp; Live via CoinGecko`;}
+  }catch(e){
+    if(!_liveBtc){_liveBtc=FALLBACK_BTC;const dot=document.getElementById('live-btc-dot');if(dot)dot.style.background='#fbbf24';const tick=document.getElementById('live-btc-ticker');if(tick)tick.textContent='Using cached BTC price';}
+  }
+  return _liveBtc;
+}
+
+async function setCurrency(cur){
+  demoCurrentency=cur;
+  document.querySelectorAll('.cur-btn').forEach(b=>b.classList.toggle('cur-active',b.dataset.cur===cur));
+  const prices=await getLiveBtc();
+  const btcLocal=prices[cur.toLowerCase()]||prices.eur;
+  const btcEur=prices.eur;
+  document.querySelectorAll('.product-price[data-eur]').forEach(el=>{
+    const eur=parseFloat(el.dataset.eur);
+    const local=cur==='EUR'?eur:+(eur*(btcLocal/btcEur)).toFixed(cur==='JPY'?0:2);
+    el.textContent=new Intl.NumberFormat(undefined,{style:'currency',currency:cur,maximumFractionDigits:cur==='JPY'?0:2}).format(local);
+  });
+  document.querySelectorAll('.product-btc[data-eur]').forEach(el=>{
+    const btcAmt=(parseFloat(el.dataset.eur)/btcEur).toFixed(8);
+    el.textContent='≈ '+btcAmt+' BTC';
+  });
+  const tick=document.getElementById('live-btc-ticker');
+  if(tick&&_liveBtc){tick.innerHTML=`<strong style="color:var(--orange);">₿1 = ${new Intl.NumberFormat(undefined,{style:'currency',currency:cur}).format(btcLocal)}</strong> &nbsp;·&nbsp; Live via CoinGecko`;}
+}
+
+async function pay(eurAmount,merchant,description){
+  const cur=demoCurrentency;
+  const prices=await getLiveBtc();
+  const btcEur=prices.eur;
+  const btcLocal=prices[cur.toLowerCase()]||btcEur;
+  const localAmt=cur==='EUR'?eurAmount:+(eurAmount*(btcLocal/btcEur)).toFixed(cur==='JPY'?0:2);
+  const btcAmt=+(eurAmount/btcEur).toFixed(8);
+  OpPay.open({
+    amount:localAmt,btc:btcAmt,merchant,description,currency:cur,
+    onSuccess:(d)=>{
+      const fmted=new Intl.NumberFormat(undefined,{style:'currency',currency:cur}).format(localAmt);
+      if(d.method==='opcredit')logEvent('ok',`🔒 OpCredit · ${fmted} ESCROWED → ${merchant} · ID ${d.escrowId}`);
+      else if(d.method==='btcaddr')logEvent('ok',`₿ Bitcoin · ${fmted} → ${merchant} · TX ${d.txId}`);
+      else logEvent('ok',`📱 OPNet Wallet · ${fmted} → ${merchant} · TX ${d.txId}`);
+    },
+    onFailure:(d)=>{
+      if(d.reason==='returned')logEvent('cancel',`↩ Return requested — awaiting merchant confirmation · Escrow ${d.escrowId}`);
+      else logEvent('fail',`Payment failed: ${d.reason}`);
+    },
+    onCancel:()=>logEvent('cancel','Payment cancelled by user'),
+  });
+}
+
+async function payCustom(){
+  const amount=parseFloat(document.getElementById('custom-amount').value);
+  if(!amount||amount<=0)return alert('Enter a valid amount.');
+  const cur=demoCurrentency;
+  const prices=await getLiveBtc();
+  const btcLocal=prices[cur.toLowerCase()]||prices.eur;
+  const btcAmt=+(amount/btcLocal).toFixed(8);
+  const eurAmt=cur==='EUR'?amount:+(amount/(btcLocal/prices.eur)).toFixed(2);
+  pay(eurAmt,'Custom Demo',`Custom payment ${new Intl.NumberFormat(undefined,{style:'currency',currency:cur}).format(amount)}`);
+}
+
+getLiveBtc().then(()=>setCurrency(demoCurrentency));
+
+function showTab(id){
+  document.querySelectorAll('.ctab').forEach((t,i)=>t.classList.toggle('active',['html','js','react'][i]===id));
+  document.querySelectorAll('.cblock').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+function logEvent(type,msg){
+  const log=document.getElementById('log');
+  const empty=log.querySelector('.log-empty');if(empty)empty.remove();
+  const time=new Date().toLocaleTimeString('nl-NL',{hour12:false});
+  const cls={ok:'log-ok',fail:'log-fail',cancel:'log-cancel'};
+  const ico={ok:'✓',fail:'✗',cancel:'—'};
+  const row=document.createElement('div');row.className='log-row';
+  row.innerHTML=`<span class="log-t">${time}</span><span class="${cls[type]||''}">${ico[type]||'·'} ${msg}</span>`;
+  log.insertBefore(row,log.firstChild);
+}
+
+function clearLog(){document.getElementById('log').innerHTML='<div class="log-empty">No events yet — click Pay to test.</div>';}
+
+// Scroll reveal
+const io=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}});
+},{threshold:0.1,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+// Nav scroll effect
+window.addEventListener('scroll',()=>{
+  document.querySelector('.nav').classList.toggle('scrolled',window.scrollY>20);
+},{passive:true});
+
+// Mobile nav
+function toggleMobNav(){
+  document.getElementById('nav-ham').classList.toggle('open');
+  document.getElementById('mob-nav').classList.toggle('open');
+}
+function closeMobNav(){
+  document.getElementById('nav-ham').classList.remove('open');
+  document.getElementById('mob-nav').classList.remove('open');
+}
+document.addEventListener('click',function(e){
+  const mob=document.getElementById('mob-nav');
+  const ham=document.getElementById('nav-ham');
+  if(mob&&mob.classList.contains('open')&&!mob.contains(e.target)&&!ham.contains(e.target)){closeMobNav();}
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OpPay Merchant Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --orange: #f7931a; --orange-dim: rgba(247,147,26,0.1); --orange-border: rgba(247,147,26,0.2);
+      --green: #00c853; --red: #ff4444; --blue: #3b82f6; --purple: #7c3aed; --purple-light: #a78bfa;
+      --bg: #070810; --surface: #0c0e18; --card: #10131e; --card2: #131720; --border: #1b1f30;
+      --text: #f0f0f0; --muted: #4a5568; --sub: #8892a4;
+    }
+    html { height: 100%; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; height: 100%; }
+
+    /* ─── AUTH ─────────────────────────────────────────────────────────── */
+    #auth-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% -10%, rgba(247,147,26,0.07) 0%, transparent 55%),
+                  radial-gradient(ellipse at 80% 100%, rgba(124,58,237,0.05) 0%, transparent 50%);
+      padding: 20px; position: relative; overflow: hidden;
+    }
+    #auth-screen::before {
+      content: ''; position: absolute; top: -200px; left: 50%; transform: translateX(-50%);
+      width: 800px; height: 600px;
+      background: radial-gradient(ellipse, rgba(247,147,26,0.05) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .auth-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 24px; width: 100%; max-width: 430px;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+      overflow: hidden; animation: authIn 0.5s cubic-bezier(0.34,1.2,0.64,1) both;
+      position: relative; z-index: 1;
+    }
+    @keyframes authIn { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .auth-header {
+      background: linear-gradient(160deg, #0f1220, #090b14);
+      border-bottom: 1px solid var(--border); padding: 32px 36px 26px; text-align: center; position: relative;
+    }
+    .auth-header::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(247,147,26,0.15), transparent); }
+    .auth-logo { display: flex; align-items: center; justify-content: center; gap: 11px; margin-bottom: 8px; }
+    .auth-logo-icon { width: 42px; height: 42px; background: linear-gradient(135deg, #f7931a, #d4780f); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; box-shadow: 0 6px 20px rgba(247,147,26,0.35); }
+    .auth-logo-text { font-size: 26px; font-weight: 900; letter-spacing: -0.5px; }
+    .auth-logo-text span { color: var(--orange); }
+    .auth-tagline { font-size: 13px; color: var(--sub); }
+    .auth-body { padding: 28px 32px 34px; }
+    .auth-tabs { display: flex; background: var(--surface); border-radius: 12px; padding: 3px; margin-bottom: 26px; border: 1px solid var(--border); }
+    .auth-tab { flex: 1; padding: 9px; text-align: center; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted); transition: all 0.2s; border: none; background: transparent; font-family: inherit; }
+    .auth-tab.active { background: var(--card2); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .auth-form { display: none; }
+    .auth-form.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 11px; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 7px; }
+    .field input { width: 100%; padding: 12px 15px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 11px; font-family: inherit; font-size: 14px; color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .field input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(247,147,26,0.1); }
+    .field input::placeholder { color: var(--muted); }
+    .submit-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #f7931a, #e07d0e); color: #000; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-top: 4px; }
+    .submit-btn:hover { background: linear-gradient(135deg, #ffb040, #f7931a); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(247,147,26,0.4); }
+    .auth-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; }
+
+    /* ─── DASHBOARD ─────────────────────────────────────────────────────── */
+    #dashboard { display: none; min-height: 100vh; }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 248px; flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .sidebar-logo {
+      padding: 20px 20px 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-logo-icon { width: 34px; height: 34px; background: linear-gradient(135deg, #f7931a, #d4780f); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900; box-shadow: 0 4px 12px rgba(247,147,26,0.3); }
+    .sidebar-logo-text { font-size: 19px; font-weight: 900; letter-spacing: -0.3px; }
+    .sidebar-logo-text span { color: var(--orange); }
+    .sidebar-nav { padding: 14px 10px; flex: 1; }
+    .nav-section-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 12px; margin: 16px 0 6px; }
+    .nav-section-label:first-child { margin-top: 0; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 13px;
+      border-radius: 11px; font-size: 13px; font-weight: 500; color: var(--sub);
+      cursor: pointer; transition: all 0.18s; margin-bottom: 2px;
+      border: none; background: transparent; font-family: inherit; width: 100%; text-align: left;
+      position: relative;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-item.active { background: var(--orange-dim); color: var(--orange); font-weight: 600; border: 1px solid var(--orange-border); }
+    .nav-item .ni { font-size: 16px; width: 22px; text-align: center; flex-shrink: 0; }
+    .sidebar-bottom { padding: 0 10px 14px; }
+    .sidebar-user { background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 14px; }
+    .user-row { display: flex; align-items: center; gap: 10px; }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--orange-dim); border: 1.5px solid var(--orange-border); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: var(--orange); flex-shrink: 0; }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-plan { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .logout-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 6px; border-radius: 8px; transition: all 0.15s; }
+    .logout-btn:hover { color: var(--red); background: rgba(255,68,68,0.1); }
+
+    /* Main */
+    .main { flex: 1; overflow-y: auto; background: var(--bg); }
+    .topbar {
+      background: rgba(10,12,24,0.9); border-bottom: 1px solid var(--border);
+      padding: 14px 32px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    }
+    .topbar-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .server-badge { font-size: 12px; color: var(--muted); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); }
+    .live-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--green); background: rgba(0,200,83,0.08); border: 1px solid rgba(0,200,83,0.18); padding: 5px 13px; border-radius: 20px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: livePulse 2s ease infinite; }
+    @keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+    /* Pages */
+    .page { display: none; padding: 28px 32px; animation: pageIn 0.22s ease; }
+    .page.active { display: block; }
+    @keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Stats grid */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr)); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px;
+      transition: border-color 0.2s, transform 0.2s; position: relative; overflow: hidden;
+    }
+    .stat-card::before { content: ''; position: absolute; inset: 0; border-radius: 16px; background: linear-gradient(135deg, rgba(255,255,255,0.015) 0%, transparent 50%); pointer-events: none; }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card.highlight { border-color: var(--orange-border); background: linear-gradient(160deg, rgba(247,147,26,0.06), var(--card)); }
+    .stat-card.highlight::after { content: ''; position: absolute; top: 0; right: 0; width: 80px; height: 80px; background: radial-gradient(circle, rgba(247,147,26,0.1) 0%, transparent 70%); pointer-events: none; }
+    .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+    .stat-value { font-size: 28px; font-weight: 900; letter-spacing: -1px; color: var(--text); margin-bottom: 4px; line-height: 1; }
+    .stat-sub { font-size: 12px; color: var(--sub); }
+    .stat-card.highlight .stat-value { color: var(--orange); }
+    .stat-card.purple-card { border-color: rgba(124,58,237,0.25); background: linear-gradient(160deg, rgba(124,58,237,0.06), var(--card)); }
+    .stat-card.purple-card .stat-value { color: var(--purple-light); }
+    .stat-card.purple-card .stat-label { color: var(--purple-light); opacity: 0.8; }
+
+    /* Section header */
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .section-title { font-size: 14px; font-weight: 700; color: var(--text); }
+
+    /* Filters */
+    .filter-row { display: flex; gap: 6px; }
+    .filter-btn { padding: 6px 14px; border-radius: 9px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: transparent; color: var(--sub); cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .filter-btn.active { background: var(--orange-dim); border-color: var(--orange-border); color: var(--orange); }
+    .filter-btn:hover:not(.active) { border-color: #2a3048; color: var(--text); }
+
+    /* Table */
+    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th { background: var(--surface); padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); border-bottom: 1px solid var(--border); }
+    tbody tr { border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.12s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.025); }
+    tbody td { padding: 13px 16px; color: var(--text); vertical-align: middle; }
+    .td-muted { color: var(--sub); font-size: 12px; }
+    .td-mono { font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 11px; color: var(--orange); }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge-ok { background: rgba(0,200,83,0.1); color: var(--green); border: 1px solid rgba(0,200,83,0.2); }
+    .badge-pending { background: rgba(247,147,26,0.1); color: var(--orange); border: 1px solid var(--orange-border); }
+    .badge-fail { background: rgba(255,68,68,0.1); color: var(--red); border: 1px solid rgba(255,68,68,0.2); }
+    .badge-escrow { background: rgba(124,58,237,0.1); color: var(--purple-light); border: 1px solid rgba(124,58,237,0.25); }
+    .method-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+    .empty-table { text-align: center; padding: 64px 20px; color: var(--muted); }
+    .empty-icon { font-size: 44px; margin-bottom: 14px; opacity: 0.5; }
+    .empty-text { font-size: 14px; font-weight: 600; color: var(--sub); }
+    .empty-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    /* Cards */
+    .content-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+    .content-card-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+    /* API key */
+    .api-key-row { display: flex; align-items: center; gap: 10px; }
+    .api-key-val { flex: 1; background: var(--surface); border: 1.5px solid var(--border); border-radius: 11px; padding: 12px 15px; font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 13px; color: var(--orange); letter-spacing: 0.5px; }
+    .copy-btn { padding: 11px 18px; background: var(--orange-dim); border: 1px solid var(--orange-border); color: var(--orange); border-radius: 11px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.15s; font-family: inherit; }
+    .copy-btn:hover { background: rgba(247,147,26,0.18); transform: translateY(-1px); }
+    .copy-btn.copied { background: rgba(0,200,83,0.1); border-color: rgba(0,200,83,0.25); color: var(--green); }
+
+    /* Embed */
+    .embed-block { background: #04070f; border: 1px solid #1a2535; border-radius: 13px; padding: 22px 24px; font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 12.5px; line-height: 1.85; overflow-x: auto; color: #c9d1d9; }
+    .em { color: #3a4556; } .et { color: #7ee787; } .ea { color: #79c0ff; } .ev { color: #a5d6ff; }
+    .ef { color: #d2a8ff; } .eo { color: #ffa657; } .en { color: #79c0ff; }
+
+    /* Withdraw */
+    .withdraw-balance { font-size: 40px; font-weight: 900; letter-spacing: -1.5px; color: var(--orange); margin-bottom: 4px; }
+    .withdraw-form { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+    .withdraw-input { flex: 1; min-width: 220px; padding: 12px 15px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 11px; font-family: 'Cascadia Code','Fira Code','Consolas',monospace; font-size: 14px; color: var(--text); outline: none; transition: border-color 0.15s; }
+    .withdraw-input:focus { border-color: var(--orange); }
+    .withdraw-btn { padding: 12px 26px; background: linear-gradient(135deg, #f7931a, #e07d0e); color: #000; border: none; border-radius: 11px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+    .withdraw-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(247,147,26,0.4); }
+
+    /* Settings fields */
+    .settings-field { margin-bottom: 18px; }
+    .settings-field label { display: block; font-size: 11px; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 7px; }
+    .settings-field input { width: 100%; padding: 12px 15px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 11px; font-family: inherit; font-size: 14px; color: var(--text); outline: none; transition: border-color 0.15s; }
+    .settings-field input:focus { border-color: var(--orange); }
+    .save-btn { padding: 12px 26px; background: linear-gradient(135deg, #f7931a, #e07d0e); color: #000; border: none; border-radius: 11px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+    .save-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(247,147,26,0.4); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 20px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+      font-size: 13px; font-weight: 600; color: var(--text);
+      transform: translateY(100px) scale(0.95); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.34,1.4,0.64,1);
+      z-index: 9999; max-width: 340px;
+    }
+    .toast.show { transform: translateY(0) scale(1); opacity: 1; }
+    .toast-icon { font-size: 20px; flex-shrink: 0; }
+    .toast-close { margin-left: 8px; color: var(--muted); font-size: 16px; cursor: pointer; background: none; border: none; padding: 0; line-height: 1; }
+    .toast-close:hover { color: var(--text); }
+
+    /* New row flash */
+    @keyframes newrow { from { background: rgba(247,147,26,0.12); } to { background: transparent; } }
+    .new-row { animation: newrow 2.5s ease forwards; }
+
+    /* View all link */
+    .view-all { font-size: 13px; color: var(--orange); text-decoration: none; font-weight: 600; transition: opacity 0.15s; }
+    .view-all:hover { opacity: 0.7; }
+
+    /* Danger zone */
+    .danger-card { background: var(--card); border: 1px solid rgba(255,68,68,0.18); border-radius: 16px; padding: 24px; }
+    .danger-title { font-size: 14px; font-weight: 700; color: var(--red); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .danger-btn { padding: 10px 20px; background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.25); color: var(--red); border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .danger-btn:hover { background: rgba(255,68,68,0.18); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #1e2535; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2a3048; }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .page { padding: 20px 16px; }
+      .topbar { padding: 12px 16px; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .two-col-charts { grid-template-columns: 1fr; }
+      .withdraw-split { grid-template-columns: 1fr; }
+      .quick-actions { gap: 8px; }
+      .qa-btn { font-size: 12px; padding: 8px 13px; }
+      .chart-wrap { height: 160px; }
+    }
+
+    /* ─── WELCOME BANNER ──────────────────────────────────────────── */
+    .welcome-banner { background: linear-gradient(135deg,rgba(247,147,26,0.12),rgba(124,58,237,0.08)); border: 1px solid rgba(247,147,26,0.3); border-radius: 16px; padding: 18px 22px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; animation: pageIn 0.4s ease; }
+    .welcome-banner-icon { font-size: 28px; flex-shrink: 0; }
+    .welcome-banner-body { flex: 1; min-width: 200px; }
+    .welcome-banner-title { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+    .welcome-banner-sub { font-size: 13px; color: var(--sub); }
+    .welcome-banner-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 8px; transition: all 0.15s; line-height: 1; }
+    .welcome-banner-close:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+
+    /* ─── QUICK ACTIONS ───────────────────────────────────────────── */
+    .quick-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+    .qa-btn { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 11px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.18s; border: 1px solid var(--border); background: var(--card); color: var(--sub); }
+    .qa-btn:hover { border-color: rgba(247,147,26,0.35); color: var(--orange); background: var(--orange-dim); transform: translateY(-1px); }
+    .qa-icon { font-size: 15px; }
+
+    /* ─── ENHANCED STAT CARDS ─────────────────────────────────────── */
+    .stat-trend { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; margin-left: 6px; vertical-align: middle; }
+    .stat-trend.up { background: rgba(0,200,83,0.12); color: var(--green); }
+    .stat-trend.down { background: rgba(255,68,68,0.12); color: var(--red); }
+    .stat-mini-bar { height: 4px; border-radius: 2px; background: var(--border); margin-top: 8px; overflow: hidden; }
+    .stat-mini-bar-fill { height: 100%; border-radius: 2px; background: var(--green); transition: width 0.6s ease; }
+    .stat-methods { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+    .stat-method-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+    .stat-method-label { color: var(--sub); min-width: 60px; }
+    .stat-method-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+    .stat-method-bar-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+    .stat-method-pct { color: var(--muted); min-width: 30px; text-align: right; }
+
+    /* ─── FREE TIER PROGRESS ──────────────────────────────────────── */
+    .bonus-progress-wrap { margin-top: 10px; }
+    .bonus-progress-bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 6px 0 4px; }
+    .bonus-progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg,#f7931a,#d4780f); transition: width 0.8s cubic-bezier(0.34,1,0.64,1); }
+    .bonus-progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+    /* ─── CHART CARDS ─────────────────────────────────────────────── */
+    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 24px; }
+    .chart-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .chart-card-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .chart-period-btns { display: flex; gap: 4px; }
+    .chart-period-btn { padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .chart-period-btn.active, .chart-period-btn:hover { background: var(--orange-dim); border-color: var(--orange-border); color: var(--orange); }
+    .chart-wrap { position: relative; height: 200px; }
+    .two-col-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .donut-wrap { position: relative; height: 160px; display: flex; align-items: center; justify-content: center; }
+    .donut-legend { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .donut-legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); }
+    .donut-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ─── ACTIVITY FEED ───────────────────────────────────────────── */
+    .activity-feed { display: flex; flex-direction: column; }
+    .activity-item { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .activity-icon.payment { background: rgba(0,200,83,0.1); }
+    .activity-icon.escrow  { background: rgba(124,58,237,0.1); }
+    .activity-icon.ret     { background: rgba(255,68,68,0.1); }
+    .activity-body { flex: 1; min-width: 0; }
+    .activity-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+    .activity-sub { font-size: 11px; color: var(--muted); }
+    .activity-amount { font-size: 13px; font-weight: 700; color: var(--text); flex-shrink: 0; }
+
+    /* ─── ESCROW CARDS ────────────────────────────────────────────── */
+    .escrow-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); gap: 14px; margin-bottom: 24px; }
+    .escrow-card { background: var(--card2); border: 1px solid rgba(124,58,237,0.2); border-radius: 14px; padding: 16px 18px; }
+    .escrow-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .escrow-card-buyer { font-size: 12px; color: var(--sub); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .escrow-card-amount { font-size: 18px; font-weight: 800; color: var(--purple-light); margin-bottom: 4px; }
+    .escrow-card-btc { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .escrow-card-footer { margin-top: 10px; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+
+    /* ─── TRANSACTIONS TOOLBAR ────────────────────────────────────── */
+    .tx-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .date-input { padding: 6px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 9px; font-family: inherit; font-size: 12px; color: var(--sub); outline: none; cursor: pointer; color-scheme: dark; }
+    .date-input:focus { border-color: rgba(247,147,26,0.3); color: var(--text); }
+    .export-btn { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: transparent; color: var(--sub); cursor: pointer; font-family: inherit; transition: all 0.15s; margin-left: auto; }
+    .export-btn:hover { border-color: rgba(0,200,83,0.3); color: var(--green); }
+
+    /* ─── WITHDRAW PAGE ───────────────────────────────────────────── */
+    .withdraw-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .balance-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+    .balance-card-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .balance-card-val { font-size: 26px; font-weight: 900; letter-spacing: -0.5px; }
+    .balance-card-val.available { color: var(--orange); }
+    .balance-card-val.locked { color: var(--purple-light); }
+    .balance-card-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ─── SETTINGS ────────────────────────────────────────────────── */
+    .plan-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--orange-dim); border: 1px solid var(--orange-border); border-radius: 20px; font-size: 13px; font-weight: 700; color: var(--orange); margin-bottom: 18px; }
+
+    /* ─── VIEW ALL LINK ───────────────────────────────────────────── */
+    .view-all { font-size: 12px; color: var(--muted); text-decoration: none; transition: color 0.15s; }
+    .view-all:hover { color: var(--orange); }
+  </style>
+</head>
+<body>
+
+<!-- ===== AUTH ===== -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-header">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">₿</div>
+        <div class="auth-logo-text">Op<span>Pay</span></div>
+      </div>
+      <div class="auth-tagline">Bitcoin payment infrastructure for merchants</div>
+    </div>
+    <div class="auth-body">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchTab('register')">Create Account</button>
+      </div>
+
+      <div class="auth-form active" id="form-login">
+        <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="you@yourshop.com" /></div>
+        <div class="field"><label>Password</label><input type="password" id="login-pw" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+        <button class="submit-btn" onclick="doLogin()">Sign In →</button>
+        <div class="auth-note">Demo: use any email + password to sign in</div>
+      </div>
+
+      <div class="auth-form" id="form-register">
+        <div class="field"><label>Business Name</label><input type="text" id="reg-name" placeholder="My Online Shop" /></div>
+        <div class="field"><label>Email</label><input type="email" id="reg-email" placeholder="you@yourshop.com" /></div>
+        <div class="field"><label>Bitcoin Payout Address</label><input type="text" id="reg-btc" placeholder="bc1q..." /></div>
+        <div class="field"><label>Password</label><input type="password" id="reg-pw" placeholder="Min. 8 characters" /></div>
+        <button class="submit-btn" onclick="doRegister()">Create Merchant Account →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="dashboard">
+  <div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">₿</div>
+        <div class="sidebar-logo-text">Op<span>Pay</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <button class="nav-item active" onclick="showPage('overview')"><span class="ni">📊</span> Overview</button>
+        <button class="nav-item" onclick="showPage('transactions')"><span class="ni">💸</span> Transactions</button>
+        <button class="nav-item" onclick="showPage('returns')" id="nav-returns"><span class="ni">↩</span> Returns</button>
+        <div class="nav-section-label">Funds</div>
+        <button class="nav-item" onclick="showPage('withdraw')"><span class="ni">₿</span> Withdraw</button>
+        <div class="nav-section-label">Developer</div>
+        <button class="nav-item" onclick="showPage('api')"><span class="ni">🔑</span> API &amp; Embed</button>
+        <button class="nav-item" onclick="showPage('settings')"><span class="ni">⚙️</span> Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-user">
+          <div class="user-row">
+            <div class="user-avatar" id="user-avatar">M</div>
+            <div class="user-info">
+              <div class="user-name" id="user-name">Merchant</div>
+              <div class="user-plan">Pro Plan · Active</div>
+            </div>
+            <button class="logout-btn" onclick="doLogout()" title="Sign out">⎋</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <div class="main">
+      <div class="topbar">
+        <div class="topbar-title" id="topbar-title">Overview</div>
+        <div class="topbar-right">
+          <div id="server-badge" class="server-badge"></div>
+          <div class="live-badge"><div class="live-dot"></div> Live</div>
+        </div>
+      </div>
+
+      <!-- OVERVIEW -->
+      <div class="page active" id="page-overview">
+
+        <!-- Welcome Banner -->
+        <div class="welcome-banner" id="welcome-banner" style="display:none;">
+          <div class="welcome-banner-icon">🎉</div>
+          <div class="welcome-banner-body">
+            <div class="welcome-banner-title">Welcome to OpPay! Your first €100,000 in sales are completely free.</div>
+            <div class="welcome-banner-sub">After that, just 0.01% per transaction — the lowest fee in the industry. No monthly fees, no setup costs.</div>
+          </div>
+          <button class="welcome-banner-close" onclick="dismissWelcomeBanner()" title="Dismiss">×</button>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <button class="qa-btn" onclick="copyEmbedQuick()"><span class="qa-icon">📋</span> Copy Embed Code</button>
+          <button class="qa-btn" onclick="showPage('api')"><span class="qa-icon">🔑</span> API & Docs</button>
+          <button class="qa-btn" onclick="showPage('withdraw')"><span class="qa-icon">₿</span> Withdraw Funds</button>
+          <button class="qa-btn" onclick="showPage('returns')" id="qa-returns-btn"><span class="qa-icon">↩</span> Returns <span id="qa-returns-count" style="display:none;background:var(--red);color:#fff;font-size:10px;padding:1px 6px;border-radius:20px;margin-left:2px;">0</span></button>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+          <!-- Total Revenue -->
+          <div class="stat-card highlight">
+            <div class="stat-label">Total Revenue</div>
+            <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;">
+              <div class="stat-value" id="stat-total">€ 0.00</div>
+              <span class="stat-trend up" id="stat-trend" style="display:none;">+0%</span>
+            </div>
+            <div class="stat-sub" id="stat-btc">0.000000 BTC</div>
+            <div class="stat-sub" id="stat-vs-month" style="margin-top:2px;font-size:11px;">all time</div>
+          </div>
+          <!-- Transactions -->
+          <div class="stat-card">
+            <div class="stat-label">Transactions</div>
+            <div class="stat-value" id="stat-count">0</div>
+            <div class="stat-sub" id="stat-today">0 today</div>
+            <div class="stat-mini-bar"><div class="stat-mini-bar-fill" id="stat-rate-bar" style="width:0%;"></div></div>
+            <div class="stat-sub" style="margin-top:4px;" id="stat-rate">— success rate</div>
+          </div>
+          <!-- Payment Methods -->
+          <div class="stat-card">
+            <div class="stat-label">Payment Methods</div>
+            <div class="stat-value" id="stat-methods-total" style="font-size:20px;margin-bottom:6px;">—</div>
+            <div class="stat-methods">
+              <div class="stat-method-row">
+                <span class="stat-method-label">₿ Bitcoin</span>
+                <div class="stat-method-bar"><div class="stat-method-bar-fill" id="bar-btc" style="width:0%;background:#f7931a;"></div></div>
+                <span class="stat-method-pct" id="pct-btc">0%</span>
+              </div>
+              <div class="stat-method-row">
+                <span class="stat-method-label">🔗 OPNet</span>
+                <div class="stat-method-bar"><div class="stat-method-bar-fill" id="bar-opnet" style="width:0%;background:#3b82f6;"></div></div>
+                <span class="stat-method-pct" id="pct-opnet">0%</span>
+              </div>
+              <div class="stat-method-row">
+                <span class="stat-method-label">🔒 Credit</span>
+                <div class="stat-method-bar"><div class="stat-method-bar-fill" id="bar-opcredit" style="width:0%;background:#7c3aed;"></div></div>
+                <span class="stat-method-pct" id="pct-opcredit">0%</span>
+              </div>
+            </div>
+          </div>
+          <!-- OpCredit Escrow -->
+          <div class="stat-card purple-card">
+            <div class="stat-label">OpCredit Escrow</div>
+            <div class="stat-value" id="stat-escrow">€ 0.00</div>
+            <div class="stat-sub" id="stat-escrow-count">0 orders locked</div>
+          </div>
+          <!-- Free Tier Progress -->
+          <div class="stat-card" style="border-color:rgba(247,147,26,0.2);background:linear-gradient(160deg,rgba(247,147,26,0.04),var(--card));">
+            <div class="stat-label">Free Tier Progress</div>
+            <div class="stat-value" id="stat-free-used" style="font-size:18px;color:var(--orange);">€ 0.00</div>
+            <div class="bonus-progress-wrap">
+              <div class="bonus-progress-bar"><div class="bonus-progress-fill" id="bonus-bar" style="width:0%;"></div></div>
+              <div class="bonus-progress-label">
+                <span id="bonus-used-label">€0 used</span>
+                <span>€100,000 free</span>
+              </div>
+            </div>
+            <div class="stat-sub" style="margin-top:6px;" id="stat-free-sub">0.01% fee kicks in after €100k</div>
+          </div>
+          <!-- Avg Transaction -->
+          <div class="stat-card">
+            <div class="stat-label">Avg. Transaction</div>
+            <div class="stat-value" id="stat-avg" style="font-size:22px;">€ 0.00</div>
+            <div class="stat-sub" id="stat-avg-btc">0.000000 BTC avg</div>
+            <div class="stat-sub" style="margin-top:4px;" id="stat-pending-sub">0 pending</div>
+          </div>
+        </div>
+
+        <!-- Revenue Chart -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">📈 Revenue</div>
+            <div class="chart-period-btns">
+              <button class="chart-period-btn" onclick="setChartPeriod(7,this)">7d</button>
+              <button class="chart-period-btn active" onclick="setChartPeriod(30,this)">30d</button>
+              <button class="chart-period-btn" onclick="setChartPeriod(90,this)">90d</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="revenue-chart"></canvas></div>
+        </div>
+
+        <!-- Two-column: Donut + Activity Feed -->
+        <div class="two-col-charts">
+          <div class="chart-card" style="margin-bottom:0;">
+            <div class="chart-card-header">
+              <div class="chart-card-title">🥧 Payment Split</div>
+            </div>
+            <div class="donut-wrap"><canvas id="donut-chart"></canvas></div>
+            <div class="donut-legend">
+              <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#f7931a;"></div> Bitcoin</div>
+              <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#3b82f6;"></div> OPNet Wallet</div>
+              <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#7c3aed;"></div> OpCredit</div>
+            </div>
+          </div>
+          <div class="chart-card" style="margin-bottom:0;">
+            <div class="chart-card-header">
+              <div class="chart-card-title">⚡ Recent Activity</div>
+              <a href="#" class="view-all" onclick="showPage('transactions');return false;">View all →</a>
+            </div>
+            <div class="activity-feed" id="activity-feed">
+              <div class="empty-table" style="padding:32px 0;"><div class="empty-icon" style="font-size:28px;">₿</div><div class="empty-text">No activity yet</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Escrows (shown only when escrowed txs exist) -->
+        <div id="escrow-overview-section" style="display:none;">
+          <div class="section-head" style="margin-top:8px;">
+            <div class="section-title">🔒 Active Escrows</div>
+          </div>
+          <div class="escrow-grid" id="escrow-cards"></div>
+        </div>
+
+      </div>
+
+      <!-- TRANSACTIONS -->
+      <div class="page" id="page-transactions">
+        <div class="tx-toolbar">
+          <button class="filter-btn active" onclick="filterTx('all',this)">All</button>
+          <button class="filter-btn" onclick="filterTx('confirmed',this)">Confirmed</button>
+          <button class="filter-btn" onclick="filterTx('escrowed',this)" style="color:var(--purple-light);">🔒 OpCredit</button>
+          <button class="filter-btn" onclick="filterTx('return_requested',this)" style="color:var(--red);">↩ Returns</button>
+          <button class="filter-btn" onclick="filterTx('failed',this)">Failed</button>
+          <input type="date" class="date-input" id="date-from" title="From date" onchange="refreshDashboard()">
+          <input type="date" class="date-input" id="date-to" title="To date" onchange="refreshDashboard()">
+          <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date / Time</th><th>Description</th><th>Method</th><th>EUR</th><th>BTC</th><th>Status</th><th>TX Hash</th></tr></thead>
+            <tbody id="all-tbody">
+              <tr><td colspan="7"><div class="empty-table"><div class="empty-icon">📡</div><div class="empty-text">No transactions yet</div><div class="empty-sub">Go to the <a href="index.html" style="color:var(--orange)">demo shop</a> and make a test payment</div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- WITHDRAW -->
+      <div class="page" id="page-withdraw">
+        <div class="withdraw-split">
+          <div class="balance-card">
+            <div class="balance-card-label">Available to Withdraw</div>
+            <div class="balance-card-val available" id="w-balance">€ 0.00</div>
+            <div class="balance-card-sub" id="w-balance-btc">0.000000 BTC available</div>
+          </div>
+          <div class="balance-card" style="border-color:rgba(124,58,237,0.2);">
+            <div class="balance-card-label">Locked in Escrow</div>
+            <div class="balance-card-val locked" id="w-escrow-balance">€ 0.00</div>
+            <div class="balance-card-sub" id="w-escrow-count">0 orders pending release</div>
+          </div>
+        </div>
+        <div class="content-card">
+          <div class="content-card-title">₿ Withdraw to Bitcoin Address</div>
+          <div class="withdraw-form">
+            <input class="withdraw-input" type="text" id="w-addr" placeholder="Your Bitcoin address (bc1q...)" />
+            <button class="withdraw-btn" onclick="doWithdraw()">Withdraw ₿</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:12px;">⚠️ Only confirmed (non-escrowed) balance will be sent. Minimum: 0.000001 BTC.</div>
+        </div>
+        <div class="content-card">
+          <div class="content-card-title">⚡ Withdrawal History</div>
+          <div id="withdraw-history" style="font-size:13px;color:var(--muted);padding:8px 0;">No withdrawals yet.</div>
+        </div>
+      </div>
+
+      <!-- API & EMBED -->
+      <div class="page" id="page-api">
+        <div class="content-card">
+          <div class="content-card-title">🔑 Your API Key</div>
+          <div class="api-key-row">
+            <div class="api-key-val" id="api-key-display">op_live_••••••••••••••••</div>
+            <button class="copy-btn" id="reveal-btn" onclick="revealKey()">Reveal</button>
+            <button class="copy-btn" id="copy-btn" onclick="copyKey()" style="display:none">Copy</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:12px;">⚠️ Keep this key secret. Never expose it in client-side JavaScript.</div>
+        </div>
+
+        <div class="content-card">
+          <div class="content-card-title">🔌 Embed on Your Website</div>
+          <div style="font-size:13px;color:var(--sub);margin-bottom:16px;">Copy this snippet and paste it into your website's HTML. Replace the amount and description for each product.</div>
+          <div class="embed-block" id="embed-block">
+<span class="em">&lt;!-- 1. Add to &lt;head&gt; --&gt;</span>
+<span class="et">&lt;script</span> <span class="ea">src</span>=<span class="ev">"https://cdn.oppay.io/v1/pay.js"</span><span class="et">&gt;&lt;/script&gt;</span>
+
+<span class="em">&lt;!-- 2. Payment button --&gt;</span>
+<span class="et">&lt;button</span>
+  <span class="ea">class</span>=<span class="ev">"oppay-btn"</span>
+  <span class="ea">data-oppay-key</span>=<span class="ev" id="embed-key">"op_live_YOUR_KEY"</span>
+  <span class="ea">data-oppay-amount</span>=<span class="ev">"49.99"</span>
+  <span class="ea">data-oppay-description</span>=<span class="ev">"Product name / Order #ID"</span>
+  <span class="ea">onclick</span>=<span class="ev">"OpPay.open(this)"</span><span class="et">&gt;</span>
+  ₿ Pay with Bitcoin
+<span class="et">&lt;/button&gt;</span>
+
+<span class="em">/* Optional JS callbacks */</span>
+<span class="et">&lt;script&gt;</span>
+  document.addEventListener(<span class="ev">'oppay:success'</span>, (e) =&gt; {
+    console.log(<span class="ev">'Paid!'</span>, e.detail.txId, e.detail.amount);
+  });
+<span class="et">&lt;/script&gt;</span></div>
+          <button class="copy-btn" onclick="copyEmbed()" style="margin-top:14px;" id="copy-embed-btn">Copy Code</button>
+        </div>
+
+        <div class="content-card">
+          <div class="content-card-title">📡 Webhook URL</div>
+          <div style="font-size:13px;color:var(--sub);margin-bottom:14px;">OpPay will POST to this URL on every confirmed payment.</div>
+          <div class="api-key-row">
+            <input type="text" id="webhook-url" placeholder="https://yourshop.com/api/oppay-webhook"
+              style="flex:1;padding:12px 15px;background:var(--surface);border:1.5px solid var(--border);border-radius:11px;font-family:monospace;font-size:13px;color:var(--text);outline:none;transition:border-color 0.15s;"/>
+            <button class="copy-btn" onclick="saveWebhook()">Save</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:10px;">Payload: <code style="color:var(--orange)">{ txId, amount, btc, method, description, timestamp }</code></div>
+        </div>
+      </div>
+
+      <!-- RETURNS -->
+      <div class="page" id="page-returns">
+        <div class="section-head">
+          <div class="section-title">↩ Pending Return Requests</div>
+        </div>
+        <div id="returns-list">
+          <div class="empty-table"><div class="empty-icon">↩</div><div class="empty-text">No pending returns</div><div class="empty-sub">Return requests from customers will appear here</div></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="page-settings">
+        <div class="content-card">
+          <div class="content-card-title">⚙️ Account Settings</div>
+          <div class="plan-badge">✨ Free Tier · 0.01% after €100,000</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:18px;" id="s-created">Account created: —</div>
+          <div class="settings-field"><label>Business Name</label><input type="text" id="s-name" placeholder="Your shop name" /></div>
+          <div class="settings-field">
+            <label>Payout Bitcoin Address</label>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <input type="text" id="s-btc" placeholder="bc1q..." style="font-family:monospace;color:var(--orange);flex:1;padding:12px 15px;background:var(--surface);border:1.5px solid var(--border);border-radius:11px;font-size:13px;outline:none;transition:border-color 0.15s;" />
+              <button class="copy-btn" onclick="copyBtcAddress()">Copy</button>
+            </div>
+          </div>
+          <div class="settings-field" style="margin-bottom:24px;"><label>Email</label><input type="email" id="s-email" /></div>
+          <button class="save-btn" onclick="saveSettings()">Save Changes</button>
+        </div>
+        <div class="danger-card">
+          <div class="danger-title">⚠️ Danger Zone</div>
+          <div style="font-size:13px;color:var(--sub);margin-bottom:16px;">Permanently delete all transaction history and reset your account.</div>
+          <button class="danger-btn" onclick="clearAll()">Clear All Data</button>
+        </div>
+      </div>
+
+    </div><!-- /main -->
+  </div><!-- /layout -->
+</div><!-- /dashboard -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toast-icon">✓</div>
+  <div id="toast-msg">Done!</div>
+  <button class="toast-close" onclick="document.getElementById('toast').classList.remove('show')">&times;</button>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:3001/api';
+const WS_URL   = 'ws://localhost:3001';
+
+let merchant = null;
+let txFilter = 'all';
+let cachedTxs = [];
+let ws = null;
+let serverOnline = false;
+
+const STORE_KEY = 'oppay_merchant';
+const TX_KEY    = 'oppay_transactions';
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (merchant?.api_key) headers['Authorization'] = 'Bearer ' + merchant.api_key;
+  const res = await fetch(API_BASE + path, { ...opts, headers: { ...headers, ...opts.headers } });
+  if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || res.statusText); }
+  return res.json();
+}
+
+async function checkServer() {
+  try { await fetch(API_BASE + '/health', { signal: AbortSignal.timeout(2000) }); serverOnline = true; }
+  catch { serverOnline = false; }
+  return serverOnline;
+}
+
+function loadMerchantLocal() { try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e) { return null; } }
+function saveMerchantLocal(m) { localStorage.setItem(STORE_KEY, JSON.stringify(m)); }
+function loadTxLocal() { try { return JSON.parse(localStorage.getItem(TX_KEY)) || []; } catch(e) { return []; } }
+
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', ['login','register'][i]===tab));
+  document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+  document.getElementById('form-'+tab).classList.add('active');
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw    = document.getElementById('login-pw').value;
+  if (!email || !pw) return toast('⚠️', 'Fill in email and password');
+  const online = await checkServer();
+  if (online) {
+    try {
+      const m = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email, password: pw }) });
+      merchant = m; saveMerchantLocal(m); enterDashboard();
+    } catch (err) { toast('✗', err.message); }
+  } else {
+    let m = loadMerchantLocal();
+    if (!m || m.email !== email) {
+      m = { name: email.split('@')[0], email, payout_address: '', api_key: 'op_live_demo_' + Math.random().toString(36).slice(2), id: 'demo' };
+      saveMerchantLocal(m);
+    }
+    merchant = m;
+    toast('⚠️', 'Server offline — running in demo mode');
+    enterDashboard();
+  }
+}
+
+async function doRegister() {
+  const name  = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const btc   = document.getElementById('reg-btc').value.trim();
+  const pw    = document.getElementById('reg-pw').value;
+  if (!name || !email || !pw) return toast('⚠️', 'Fill in all required fields');
+  const online = await checkServer();
+  if (online) {
+    try {
+      const m = await api('/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password: pw, payout_address: btc }) });
+      merchant = m; saveMerchantLocal(m); enterDashboard();
+    } catch (err) { toast('✗', err.message); }
+  } else {
+    merchant = { name, email, payout_address: btc, api_key: 'op_live_demo_' + Math.random().toString(36).slice(2), id: 'demo' };
+    saveMerchantLocal(merchant);
+    toast('⚠️', 'Server offline — running in demo mode');
+    enterDashboard();
+  }
+}
+
+function enterDashboard() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display   = 'block';
+  document.getElementById('user-name').textContent    = merchant.name;
+  document.getElementById('user-avatar').textContent  = merchant.name[0].toUpperCase();
+  document.getElementById('s-name').value  = merchant.name;
+  document.getElementById('s-btc').value   = merchant.payout_address || merchant.btc || '';
+  document.getElementById('s-email').value = merchant.email;
+  const btcAddr = merchant.payout_address || merchant.btc || '';
+  if (btcAddr) document.getElementById('w-addr').value = btcAddr;
+  const badge = document.getElementById('server-badge');
+  if (badge) badge.textContent = serverOnline ? '🟢 Server connected' : '🟡 Demo mode';
+  updateEmbedKey();
+  refreshDashboard();
+  if (serverOnline) connectWebSocket(); else startLocalPolling();
+  checkWelcomeBanner();
+  const createdEl = document.getElementById('s-created');
+  if (createdEl) {
+    const created = merchant.created_at ? new Date(merchant.created_at).toLocaleDateString('nl-NL') : 'Today';
+    createdEl.textContent = 'Account created: ' + created;
+  }
+  const planEl = document.querySelector('.user-plan');
+  if (planEl) planEl.textContent = 'Free Tier · 0.01% after €100k';
+}
+
+function doLogout() {
+  merchant = null;
+  if (ws) { ws.close(); ws = null; }
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((n,i) => {
+    n.classList.toggle('active', ['overview','transactions','returns','withdraw','api','settings'][i]===id);
+  });
+  const titles = {overview:'Overview', transactions:'Transactions', returns:'Returns', withdraw:'Withdraw BTC', api:'API & Embed', settings:'Settings'};
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+  if (id==='overview'||id==='transactions') refreshDashboard();
+  if (id==='withdraw') loadWithdrawals();
+  if (id==='returns') loadReturns();
+}
+
+async function refreshDashboard() {
+  let txs = [];
+  if (serverOnline && merchant?.api_key && !merchant.api_key.includes('demo')) {
+    try {
+      const [txData, stats] = await Promise.all([
+        api('/transactions?limit=100'),
+        api('/transactions/stats'),
+      ]);
+      txs = txData.map(t => ({
+        ...t,
+        status: t.escrow_status === 'locked' ? 'escrowed' : t.escrow_status === 'released' ? 'confirmed' : (t.confirmations >= 1 ? 'confirmed' : 'pending'),
+        time: t.created_at, amount: t.eur_amount, btc: t.btc_amount, txId: t.tx_hash,
+      }));
+      cachedTxs = txs;
+      const totalEurS  = stats.total_eur || 0;
+      const escrowEurS = stats.escrow_eur || 0;
+      document.getElementById('stat-total').textContent   = fmtEur(totalEurS);
+      document.getElementById('stat-btc').textContent     = (stats.total_btc || 0).toFixed(8) + ' BTC';
+      document.getElementById('stat-count').textContent   = stats.confirmed_count || 0;
+      const today = txs.filter(t => new Date(t.time).toDateString() === new Date().toDateString()).length;
+      document.getElementById('stat-today').textContent   = today + ' today';
+      document.getElementById('stat-escrow').textContent  = fmtEur(escrowEurS);
+      document.getElementById('stat-escrow-count').textContent = (stats.escrowed_count||0) + ' orders locked';
+      document.getElementById('w-balance').textContent    = fmtEur(totalEurS);
+      document.getElementById('w-balance-btc').textContent = (stats.total_btc||0).toFixed(8) + ' BTC available';
+      try {
+        const returns = await api('/returns');
+        if (returns && Array.isArray(returns)) {
+          const retBadge = document.getElementById('nav-returns');
+          if (retBadge) retBadge.setAttribute('data-count', returns.length);
+        }
+      } catch {}
+      updateOverlayStats(txs, totalEurS, escrowEurS);
+    } catch (err) {
+      console.warn('API error, falling back to local:', err.message);
+      // Fall through to local path
+      txs = [];
+    }
+  }
+  // Local / demo mode — runs when not connected to server, or as fallback after API error
+  const isLocalMode = !serverOnline || !merchant?.api_key || merchant.api_key.includes('demo');
+  if (isLocalMode) {
+    txs = loadTxLocal();
+    cachedTxs = txs;
+    const confirmed = txs.filter(t => t.status==='confirmed');
+    const escrowed  = txs.filter(t => t.status==='escrowed');
+    const totalEur  = confirmed.reduce((s,t) => s + (t.amount||t.eur_amount||0), 0);
+    const totalBtc  = confirmed.reduce((s,t) => s + (t.btc||t.btc_amount||0), 0);
+    const escrowEur = escrowed.reduce((s,t)  => s + (t.amount||t.eur_amount||0), 0);
+    const today     = txs.filter(t => new Date(t.time||t.created_at).toDateString() === new Date().toDateString()).length;
+    document.getElementById('stat-total').textContent   = fmtEur(totalEur);
+    document.getElementById('stat-btc').textContent     = totalBtc.toFixed(8) + ' BTC';
+    document.getElementById('stat-count').textContent   = confirmed.length;
+    document.getElementById('stat-today').textContent   = today + ' today';
+    document.getElementById('stat-escrow').textContent  = fmtEur(escrowEur);
+    document.getElementById('stat-escrow-count').textContent = escrowed.length + ' orders locked';
+    document.getElementById('w-balance').textContent    = fmtEur(totalEur);
+    document.getElementById('w-balance-btc').textContent = totalBtc.toFixed(8) + ' BTC available';
+    updateOverlayStats(txs, totalEur, escrowEur);
+  }
+  renderTable('all-tbody', filterList(cachedTxs), 7);
+}
+
+function filterList(txs) {
+  let result = txs;
+  if (txFilter === 'confirmed')        result = txs.filter(t => t.status==='confirmed');
+  else if (txFilter === 'failed')      result = txs.filter(t => t.status==='failed');
+  else if (txFilter === 'escrowed')    result = txs.filter(t => t.status==='escrowed');
+  else if (txFilter === 'return_requested') result = txs.filter(t => t.status==='return_requested');
+  const fromEl = document.getElementById('date-from');
+  const toEl   = document.getElementById('date-to');
+  const from = fromEl?.value; const to = toEl?.value;
+  if (from) result = result.filter(t => new Date(t.time||t.created_at) >= new Date(from));
+  if (to)   result = result.filter(t => new Date(t.time||t.created_at) <= new Date(to+'T23:59:59'));
+  return result;
+}
+
+function filterTx(f, btn) {
+  txFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  refreshDashboard();
+}
+
+function renderTable(tbodyId, txs, cols) {
+  const tbody = document.getElementById(tbodyId);
+  if (!txs.length) {
+    tbody.innerHTML = `<tr><td colspan="${cols}"><div class="empty-table"><div class="empty-icon">₿</div><div class="empty-text">No transactions yet</div><div class="empty-sub">Go to the <a href="index.html" style="color:var(--orange)">demo shop</a> and make a test payment</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = [...txs].reverse().map(tx => txRow(tx, cols)).join('');
+}
+
+function txRow(tx, cols) {
+  const time = new Date(tx.time).toLocaleString('nl-NL', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const badge = tx.status==='confirmed'
+    ? '<span class="badge badge-ok">✓ Confirmed</span>'
+    : tx.status==='escrowed'
+    ? '<span class="badge badge-escrow">🔒 Escrowed</span>'
+    : tx.status==='pending'
+    ? '<span class="badge badge-pending">⏳ Pending</span>'
+    : tx.status==='return_requested'
+    ? '<span class="badge badge-fail">↩ Return Pending</span>'
+    : '<span class="badge badge-fail">✗ Failed</span>';
+  const method = tx.method==='opcredit'
+    ? '<span class="method-tag" style="color:var(--purple-light);">🔒 OpCredit</span>'
+    : tx.method==='opnet'
+    ? '<span class="method-tag">🔗 OPNet</span>'
+    : '<span class="method-tag">₿ Bitcoin</span>';
+  const txHash = `<span class="td-mono">${(tx.txId||'').slice(0,18)}...</span>`;
+  if (cols===6) {
+    return `<tr class="${tx._new?'new-row':''}"><td class="td-muted">${time}</td><td class="td-muted">${tx.description||'Payment'}</td><td>${method}</td><td style="font-weight:700">${fmtEur(tx.amount)}</td><td>${badge}</td><td>${txHash}</td></tr>`;
+  }
+  return `<tr class="${tx._new?'new-row':''}"><td class="td-muted">${time}</td><td class="td-muted">${tx.description||'Payment'}</td><td>${method}</td><td style="font-weight:700">${fmtEur(tx.amount)}</td><td class="td-mono" style="font-size:11px">${(tx.btc||0).toFixed(8)}</td><td>${badge}</td><td>${txHash}</td></tr>`;
+}
+
+function connectWebSocket() {
+  if (ws) ws.close();
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'auth', api_key: merchant.api_key }));
+  };
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'payment' && msg.data) {
+        const d = msg.data;
+        if (d.status === 'escrowed') toast('🔒', `OpCredit: ${fmtEur(d.amount_eur)} locked in escrow`);
+        else toast('₿', `Payment received: ${fmtEur(d.amount_eur)} — ${d.method?.toUpperCase()}`);
+        refreshDashboard();
+      } else if (msg.type === 'escrow_released') {
+        toast('✓', `Escrow released: ${(msg.data?.amount_btc||0).toFixed(8)} BTC`);
+        refreshDashboard();
+      }
+    } catch {}
+  };
+  ws.onclose = () => { setTimeout(() => { if (merchant) connectWebSocket(); }, 5000); };
+  ws.onerror = () => ws.close();
+}
+
+let lastTxCount = 0;
+function startLocalPolling() {
+  lastTxCount = loadTxLocal().length;
+  setInterval(() => {
+    const txs = loadTxLocal();
+    if (txs.length > lastTxCount) {
+      const newTxs = txs.slice(lastTxCount);
+      newTxs.forEach(tx => {
+        if (tx.status === 'escrowed') toast('🔒', `OpCredit: ${fmtEur(tx.amount||tx.eur_amount||0)} locked in escrow`);
+        else toast('₿', `New payment: ${fmtEur(tx.amount||tx.eur_amount||0)} — ${tx.status}`);
+      });
+      lastTxCount = txs.length;
+      refreshDashboard();
+    }
+  }, 1500);
+}
+
+let keyRevealed = false;
+function revealKey() {
+  if (!merchant) return;
+  document.getElementById('api-key-display').textContent = merchant.api_key || merchant.apiKey || '—';
+  document.getElementById('reveal-btn').style.display = 'none';
+  document.getElementById('copy-btn').style.display   = '';
+  keyRevealed = true;
+}
+
+function copyKey() {
+  const key = merchant?.api_key || merchant?.apiKey;
+  if (!key) return;
+  navigator.clipboard.writeText(key).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+    toast('✓', 'API key copied!');
+  });
+}
+
+function updateEmbedKey() {
+  const key = merchant?.api_key || merchant?.apiKey || 'op_live_YOUR_KEY';
+  const el = document.getElementById('embed-key');
+  if (el) el.textContent = `"${key.slice(0, 16)}..."`;
+}
+
+function copyEmbed() {
+  const code = document.getElementById('embed-block').innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    const btn = document.getElementById('copy-embed-btn');
+    btn.textContent = 'Copied!'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy Code'; btn.classList.remove('copied'); }, 2000);
+    toast('✓', 'Embed code copied!');
+  });
+}
+
+async function saveWebhook() {
+  const url = document.getElementById('webhook-url').value.trim();
+  if (!url) return;
+  if (serverOnline) {
+    try { await api('/settings', { method: 'PUT', body: JSON.stringify({ webhook_url: url }) }); }
+    catch (err) { return toast('✗', err.message); }
+  }
+  toast('✓', 'Webhook URL saved!');
+}
+
+async function doWithdraw() {
+  const addr = document.getElementById('w-addr').value.trim();
+  if (!addr) return toast('⚠️', 'Enter a Bitcoin payout address');
+  if (serverOnline) {
+    try {
+      const stats = await api('/transactions/stats');
+      const btc   = stats.total_btc || 0;
+      if (btc < 0.000001) return toast('⚠️', 'No confirmed balance to withdraw');
+      await api('/withdraw', { method: 'POST', body: JSON.stringify({ to_address: addr, btc_amount: btc }) });
+      await loadWithdrawals();
+      toast('₿', `Withdrawal of ${btc.toFixed(8)} BTC queued!`);
+    } catch (err) { toast('✗', err.message); }
+  } else {
+    toast('⚠️', 'Connect the server to process real withdrawals');
+  }
+}
+
+async function loadWithdrawals() {
+  if (!serverOnline) return;
+  try {
+    const withdrawals = await api('/withdrawals');
+    const el = document.getElementById('withdraw-history');
+    if (!withdrawals.length) { el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:8px 0;">No withdrawals yet.</div>'; return; }
+    el.innerHTML = withdrawals.map(w => `
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span class="td-muted">${new Date(w.created_at).toLocaleString('nl-NL')}</span>
+        <span class="td-mono">${w.to_address.slice(0,20)}...</span>
+        <span style="font-weight:700">${(w.btc_amount||0).toFixed(8)} BTC</span>
+        <span class="badge badge-ok">✓ Queued</span>
+      </div>`).join('');
+  } catch {}
+}
+
+async function loadReturns() {
+  const el = document.getElementById('returns-list');
+  if (!serverOnline) {
+    el.innerHTML = '<div class="empty-table"><div class="empty-icon">↩</div><div class="empty-text">Server offline</div><div class="empty-sub">Connect the server to manage return requests</div></div>';
+    return;
+  }
+  try {
+    const returns = await api('/returns');
+    // update returns quick-action badge
+    const qaBadge = document.getElementById('qa-returns-count');
+    if (qaBadge) { qaBadge.textContent = returns.length; qaBadge.style.display = returns.length ? 'inline' : 'none'; }
+    if (!returns.length) {
+      el.innerHTML = '<div class="empty-table"><div class="empty-icon">↩</div><div class="empty-text">No pending returns</div><div class="empty-sub">Return requests from customers will appear here</div></div>';
+      return;
+    }
+    el.innerHTML = returns.map(r => {
+      const when = new Date(r.return_requested_at || r.updated_at || r.created_at).toLocaleString('nl-NL', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+      const sessionShort = (r.id || r.session_id || '').slice(0, 20);
+      const eur = fmtEur(r.eur_amount || r.amount || 0);
+      const btc = (r.btc_amount || r.btc || 0).toFixed(8);
+      const desc = r.description ? `<div style="font-size:12px;color:var(--sub);margin-top:4px;">${r.description}</div>` : '';
+      return `<div style="background:var(--card);border:1px solid rgba(255,68,68,0.2);border-radius:14px;padding:18px 20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="badge badge-fail">↩ Return Pending</span>
+            <span class="td-mono" style="font-size:11px;">${sessionShort}...</span>
+          </div>
+          <div style="font-size:14px;font-weight:700;">${eur} <span style="font-size:12px;color:var(--sub);font-weight:400;">/ ${btc} BTC</span></div>
+          ${desc}
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">Requested: ${when}</div>
+        </div>
+        <button onclick="confirmReturn('${r.id || r.session_id}')" style="padding:10px 18px;background:rgba(0,200,83,0.1);border:1px solid rgba(0,200,83,0.25);color:var(--green);border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.15s;" onmouseover="this.style.background='rgba(0,200,83,0.18)'" onmouseout="this.style.background='rgba(0,200,83,0.1)'">✓ Confirm Return Received</button>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    el.innerHTML = `<div class="empty-table"><div class="empty-icon">⚠️</div><div class="empty-text">Failed to load returns</div><div class="empty-sub">${err.message}</div></div>`;
+  }
+}
+
+async function confirmReturn(sessionId) {
+  try {
+    await api('/sessions/' + sessionId + '/confirm-return', { method: 'POST' });
+    toast('✓', 'Return confirmed — BTC will be refunded to customer');
+    await loadReturns();
+  } catch (err) {
+    toast('✗', err.message);
+  }
+}
+
+async function saveSettings() {
+  if (!merchant) return;
+  const name   = document.getElementById('s-name').value.trim()  || merchant.name;
+  const btc    = document.getElementById('s-btc').value.trim();
+  const webhook= document.getElementById('webhook-url')?.value?.trim();
+  if (serverOnline) {
+    try {
+      const m = await api('/settings', { method: 'PUT', body: JSON.stringify({ name, payout_address: btc, webhook_url: webhook }) });
+      merchant = { ...merchant, ...m };
+    } catch (err) { return toast('✗', err.message); }
+  } else {
+    merchant.name = name; merchant.payout_address = btc; merchant.btc = btc;
+  }
+  saveMerchantLocal(merchant);
+  document.getElementById('user-name').textContent   = merchant.name;
+  document.getElementById('user-avatar').textContent = merchant.name[0].toUpperCase();
+  toast('✓', 'Settings saved!');
+}
+
+function clearAll() {
+  if (!confirm('Delete all local demo data? This cannot be undone.')) return;
+  localStorage.removeItem(TX_KEY);
+  lastTxCount = 0;
+  refreshDashboard();
+  toast('🗑️', 'All data cleared');
+}
+
+let toastTimer = null;
+function toast(icon, msg) {
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-msg').textContent  = msg;
+  const el = document.getElementById('toast');
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function fmtEur(n) {
+  return new Intl.NumberFormat('nl-NL', {style:'currency', currency:'EUR'}).format(n||0);
+}
+
+/* ─── CHART.JS INSTANCES ─────────────────────────────────────────────────── */
+let revenueChart = null;
+let donutChart   = null;
+let chartPeriod  = 30;
+const FREE_TIER_LIMIT    = 100000;
+const WELCOME_BANNER_KEY = 'oppay_welcome_dismissed';
+
+function generateDemoChartData(days) {
+  const labels = [], data = [];
+  const now = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    labels.push(d.toLocaleDateString('nl-NL', {day:'2-digit', month:'2-digit'}));
+    const seed = d.getDate() + d.getMonth() * 31;
+    data.push(parseFloat((50 + (seed % 7) * 40 + Math.random() * 60).toFixed(2)));
+  }
+  return { labels, data };
+}
+
+function buildChartDataFromTxs(days) {
+  const result = {};
+  const now = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    result[d.toISOString().slice(0, 10)] = 0;
+  }
+  cachedTxs.filter(t => t.status === 'confirmed').forEach(t => {
+    const key = new Date(t.time || t.created_at).toISOString().slice(0, 10);
+    if (key in result) result[key] += (t.amount || t.eur_amount || 0);
+  });
+  const labels = Object.keys(result).map(k => { const [,m,d] = k.split('-'); return d+'/'+m; });
+  return { labels, data: Object.values(result) };
+}
+
+function initOrUpdateCharts() {
+  const revenueCtx = document.getElementById('revenue-chart');
+  const donutCtx   = document.getElementById('donut-chart');
+  if (!revenueCtx || !donutCtx) return;
+
+  const hasReal = cachedTxs.some(t => t.status === 'confirmed');
+  const { labels, data } = hasReal ? buildChartDataFromTxs(chartPeriod) : generateDemoChartData(chartPeriod);
+
+  const chartDefaults = {
+    plugins: { legend: { display: false },
+      tooltip: { backgroundColor:'#10131e', borderColor:'#1b1f30', borderWidth:1, titleColor:'#8892a4', bodyColor:'#f0f0f0' }
+    }
+  };
+
+  if (revenueChart) {
+    revenueChart.data.labels = labels;
+    revenueChart.data.datasets[0].data = data;
+    revenueChart.update('active');
+  } else {
+    revenueChart = new Chart(revenueCtx, {
+      type: 'line',
+      data: { labels, datasets: [{ label:'Revenue (EUR)', data,
+        borderColor:'#f7931a', borderWidth:2, pointRadius:3, pointBackgroundColor:'#f7931a',
+        fill:true, backgroundColor:(ctx) => {
+          const g = ctx.chart.ctx.createLinearGradient(0,0,0,200);
+          g.addColorStop(0,'rgba(247,147,26,0.25)'); g.addColorStop(1,'rgba(247,147,26,0)'); return g;
+        }, tension:0.4 }]
+      },
+      options: { responsive:true, maintainAspectRatio:false,
+        interaction:{ intersect:false, mode:'index' },
+        plugins: { ...chartDefaults.plugins,
+          tooltip: { ...chartDefaults.plugins.tooltip,
+            callbacks:{ label:(ctx) => ' € '+ctx.raw.toFixed(2) }
+          }
+        },
+        scales: {
+          x:{ grid:{color:'rgba(255,255,255,0.03)'}, ticks:{color:'#4a5568',font:{size:11},maxTicksLimit:7} },
+          y:{ grid:{color:'rgba(255,255,255,0.03)'}, ticks:{color:'#4a5568',font:{size:11},callback:(v)=>'€'+v} }
+        }
+      }
+    });
+  }
+
+  const btcN    = cachedTxs.filter(t => !t.method || t.method==='bitcoin'||t.method==='btc').length;
+  const opnetN  = cachedTxs.filter(t => t.method==='opnet').length;
+  const creditN = cachedTxs.filter(t => t.method==='opcredit').length;
+  const dd = (btcN+opnetN+creditN) ? [btcN,opnetN,creditN] : [70,20,10];
+
+  if (donutChart) {
+    donutChart.data.datasets[0].data = dd;
+    donutChart.update('active');
+  } else {
+    donutChart = new Chart(donutCtx, {
+      type:'doughnut',
+      data:{ labels:['Bitcoin','OPNet','OpCredit'],
+        datasets:[{ data:dd, backgroundColor:['#f7931a','#3b82f6','#7c3aed'], borderColor:'#10131e', borderWidth:3, hoverOffset:6 }]
+      },
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:chartDefaults.plugins }
+    });
+  }
+}
+
+function setChartPeriod(days, btn) {
+  chartPeriod = days;
+  document.querySelectorAll('.chart-period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  initOrUpdateCharts();
+}
+
+/* ─── WELCOME BANNER ─────────────────────────────────────────────────────── */
+function checkWelcomeBanner() {
+  if (!localStorage.getItem(WELCOME_BANNER_KEY)) {
+    const el = document.getElementById('welcome-banner');
+    if (el) el.style.display = 'flex';
+  }
+}
+
+function dismissWelcomeBanner() {
+  const el = document.getElementById('welcome-banner');
+  if (el) el.style.display = 'none';
+  localStorage.setItem(WELCOME_BANNER_KEY, '1');
+}
+
+/* ─── BONUS PROGRESS ─────────────────────────────────────────────────────── */
+function updateBonusProgress(totalEur) {
+  const pct = Math.min(totalEur / FREE_TIER_LIMIT * 100, 100);
+  const bar  = document.getElementById('bonus-bar');
+  if (bar) bar.style.width = pct + '%';
+  const used = document.getElementById('stat-free-used');
+  if (used) used.textContent = fmtEur(totalEur);
+  const lbl = document.getElementById('bonus-used-label');
+  if (lbl) lbl.textContent = fmtEur(totalEur) + ' used';
+  const sub = document.getElementById('stat-free-sub');
+  if (sub) sub.textContent = totalEur >= FREE_TIER_LIMIT
+    ? '0.01% fee now active'
+    : fmtEur(FREE_TIER_LIMIT - totalEur) + ' remaining free';
+}
+
+/* ─── METHOD MINI-BARS ───────────────────────────────────────────────────── */
+function updateMethodBars(txs) {
+  const total  = txs.length || 1;
+  const btcN   = txs.filter(t => !t.method || t.method==='bitcoin'||t.method==='btc').length;
+  const opnetN = txs.filter(t => t.method==='opnet').length;
+  const credN  = txs.filter(t => t.method==='opcredit').length;
+  const set = (id,val) => { const el = document.getElementById(id); if (el) el.style.width = val+'%'; };
+  const txt = (id,val) => { const el = document.getElementById(id); if (el) el.textContent = val+'%'; };
+  set('bar-btc',    Math.round(btcN/total*100));
+  set('bar-opnet',  Math.round(opnetN/total*100));
+  set('bar-opcredit',Math.round(credN/total*100));
+  txt('pct-btc',    Math.round(btcN/total*100));
+  txt('pct-opnet',  Math.round(opnetN/total*100));
+  txt('pct-opcredit',Math.round(credN/total*100));
+  const tot = document.getElementById('stat-methods-total');
+  if (tot) tot.textContent = txs.length + ' total';
+}
+
+/* ─── ACTIVITY FEED ──────────────────────────────────────────────────────── */
+function renderActivityFeed(txs) {
+  const feed = document.getElementById('activity-feed');
+  if (!feed) return;
+  const last5 = [...txs].reverse().slice(0, 5);
+  if (!last5.length) {
+    feed.innerHTML = '<div class="empty-table" style="padding:32px 0;"><div class="empty-icon" style="font-size:28px;">₿</div><div class="empty-text">No activity yet</div></div>';
+    return;
+  }
+  feed.innerHTML = last5.map(tx => {
+    const isEscrow = tx.status==='escrowed', isReturn = tx.status==='return_requested';
+    const cls   = isEscrow ? 'escrow' : isReturn ? 'ret' : 'payment';
+    const icon  = isEscrow ? '🔒' : isReturn ? '↩' : '₿';
+    const title = tx.description || (isEscrow ? 'OpCredit Escrow' : isReturn ? 'Return Requested' : 'Payment Received');
+    const when  = new Date(tx.time||tx.created_at).toLocaleString('nl-NL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const meth  = tx.method || 'bitcoin';
+    return `<div class="activity-item"><div class="activity-icon ${cls}">${icon}</div><div class="activity-body"><div class="activity-title">${title.slice(0,32)}</div><div class="activity-sub">${when} · ${meth}</div></div><div class="activity-amount">${fmtEur(tx.amount||tx.eur_amount||0)}</div></div>`;
+  }).join('');
+}
+
+/* ─── ESCROW CARDS ───────────────────────────────────────────────────────── */
+function renderEscrowCards(txs) {
+  const escrowed = txs.filter(t => t.status==='escrowed');
+  const section  = document.getElementById('escrow-overview-section');
+  const grid     = document.getElementById('escrow-cards');
+  if (!section || !grid) return;
+  if (!escrowed.length) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  grid.innerHTML = escrowed.map(tx => {
+    const when  = new Date(tx.time||tx.created_at).toLocaleString('nl-NL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const buyer = (tx.description||'Customer').slice(0,24);
+    const btcAmt = ((tx.btc||tx.btc_amount||0)).toFixed(8);
+    return `<div class="escrow-card"><div class="escrow-card-header"><span class="badge badge-escrow">🔒 Locked</span><span class="escrow-card-buyer">${buyer}</span></div><div class="escrow-card-amount">${fmtEur(tx.amount||tx.eur_amount||0)}</div><div class="escrow-card-btc">${btcAmt} BTC</div><div class="escrow-card-footer">🕐 ${when}</div></div>`;
+  }).join('');
+}
+
+/* ─── MONTH TREND ────────────────────────────────────────────────────────── */
+function calcMonthTrend(txs) {
+  const now  = new Date();
+  const thisS = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastS = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  const conf  = txs.filter(t => t.status==='confirmed');
+  const thisM = conf.filter(t => new Date(t.time||t.created_at) >= thisS).reduce((s,t) => s+(t.amount||t.eur_amount||0), 0);
+  const lastM = conf.filter(t => { const d=new Date(t.time||t.created_at); return d>=lastS && d<thisS; }).reduce((s,t) => s+(t.amount||t.eur_amount||0), 0);
+  if (!lastM) return null;
+  return Math.round((thisM-lastM)/lastM*100);
+}
+
+/* ─── AVG CARD ───────────────────────────────────────────────────────────── */
+function updateAvgCard(txs) {
+  const conf = txs.filter(t => t.status==='confirmed');
+  if (!conf.length) return;
+  const avgEur = conf.reduce((s,t) => s+(t.amount||t.eur_amount||0), 0) / conf.length;
+  const avgBtc = conf.reduce((s,t) => s+(t.btc||t.btc_amount||0), 0) / conf.length;
+  const el1 = document.getElementById('stat-avg'); if (el1) el1.textContent = fmtEur(avgEur);
+  const el2 = document.getElementById('stat-avg-btc'); if (el2) el2.textContent = avgBtc.toFixed(8)+' BTC avg';
+}
+
+/* ─── EXPORT CSV ─────────────────────────────────────────────────────────── */
+function exportCSV() {
+  if (!cachedTxs.length) return toast('⚠️','No transactions to export');
+  const from = document.getElementById('date-from')?.value;
+  const to   = document.getElementById('date-to')?.value;
+  let rows = [...cachedTxs].reverse();
+  if (from) rows = rows.filter(t => new Date(t.time||t.created_at) >= new Date(from));
+  if (to)   rows = rows.filter(t => new Date(t.time||t.created_at) <= new Date(to+'T23:59:59'));
+  const headers = ['Date','Description','Method','EUR','BTC','Status','TX Hash'];
+  const csv = [headers.join(','), ...rows.map(tx =>
+    [new Date(tx.time||tx.created_at).toISOString(),
+     (tx.description||'Payment').replace(/,/g,' '),
+     tx.method||'bitcoin',
+     (tx.amount||tx.eur_amount||0).toFixed(2),
+     (tx.btc||tx.btc_amount||0).toFixed(8),
+     tx.status||'',
+     (tx.txId||tx.tx_hash||'').replace(/,/g,' ')
+    ].join(','))
+  ].join('\n');
+  const a = Object.assign(document.createElement('a'), { href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})), download:'oppay-transactions.csv' });
+  a.click(); toast('✓','CSV exported!');
+}
+
+/* ─── COPY BTC ADDRESS ───────────────────────────────────────────────────── */
+function copyBtcAddress() {
+  const addr = document.getElementById('s-btc')?.value.trim();
+  if (!addr) return toast('⚠️','No BTC address set');
+  navigator.clipboard.writeText(addr).then(() => toast('✓','BTC address copied!'));
+}
+
+/* ─── COPY EMBED (quick action) ──────────────────────────────────────────── */
+function copyEmbedQuick() {
+  const block = document.getElementById('embed-block');
+  if (!block) { showPage('api'); return; }
+  navigator.clipboard.writeText(block.innerText).then(() => toast('✓','Embed code copied!'));
+}
+
+/* ─── OVERLAY STAT HELPERS ───────────────────────────────────────────────── */
+function updateOverlayStats(txs, totalEur, escrowEur) {
+  // Pending sub
+  const pend = document.getElementById('stat-pending-sub');
+  if (pend) pend.textContent = txs.filter(t=>t.status==='pending').length + ' pending';
+
+  // Escrow balance in withdraw page
+  const wb = document.getElementById('w-escrow-balance'); if (wb) wb.textContent = fmtEur(escrowEur);
+  const wc = document.getElementById('w-escrow-count');   if (wc) wc.textContent = txs.filter(t=>t.status==='escrowed').length + ' orders pending release';
+
+  // Trend arrow
+  const trend = calcMonthTrend(txs);
+  const trendEl = document.getElementById('stat-trend');
+  if (trendEl && trend !== null) {
+    trendEl.textContent = (trend >= 0 ? '+' : '') + trend + '% vs last month';
+    trendEl.className = 'stat-trend ' + (trend >= 0 ? 'up' : 'down');
+    trendEl.style.display = 'inline-flex';
+  }
+
+  // Success rate mini bar
+  const successPct = txs.length ? Math.round(txs.filter(t=>t.status==='confirmed').length/txs.length*100) : 0;
+  const rateBar = document.getElementById('stat-rate-bar'); if (rateBar) rateBar.style.width = successPct+'%';
+
+  // Returns badge on quick action
+  const retCount = txs.filter(t=>t.status==='return_requested').length;
+  const qaBadge = document.getElementById('qa-returns-count');
+  if (qaBadge) { qaBadge.textContent = retCount; qaBadge.style.display = retCount ? 'inline' : 'none'; }
+
+  updateBonusProgress(totalEur);
+  updateMethodBars(txs);
+  renderActivityFeed(txs);
+  renderEscrowCards(txs);
+  updateAvgCard(txs);
+  initOrUpdateCharts();
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  await checkServer();
+  const m = loadMerchantLocal();
+  if (m) {
+    if (serverOnline && m.api_key && !m.api_key.includes('demo')) {
+      try {
+        const fresh = await api('/auth/me');
+        merchant = fresh; saveMerchantLocal(fresh);
+      } catch { merchant = m; }
+    } else { merchant = m; }
+    enterDashboard();
+  }
+});
+</script>
+</body>
+</html>

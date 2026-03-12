@@ -1,0 +1,32 @@
+(node:14412) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[monitor] Starting — polling every 15s
+
+  ╔══════════════════════════════════════╗
+  ║         OpPay Server v1.0.0          ║
+  ╠══════════════════════════════════════╣
+  ║  HTTP  → http://localhost:3001       ║
+  ║  WS    → ws://localhost:3001         ║
+  ║  DB    → ./oppay.db            ║
+  ║  Net   → OPNet Testnet               ║
+  ╚══════════════════════════════════════╝
+  
+file:///C:/Users/Gebruiker/casino-opnet/pay/backend/db.js:186
+  return db.prepare(`
+            ^
+
+Error: no such column: s.return_requested_at
+    at getReturnRequestsPastTimeout (file:///C:/Users/Gebruiker/casino-opnet/pay/backend/db.js:186:13)
+    at processReturnTimeouts (file:///C:/Users/Gebruiker/casino-opnet/pay/backend/monitor.js:173:20)
+    at startMonitor (file:///C:/Users/Gebruiker/casino-opnet/pay/backend/monitor.js:68:3)
+    at file:///C:/Users/Gebruiker/casino-opnet/pay/backend/server.js:523:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1,
+  errstr: 'SQL logic error'
+}
+
+Node.js v24.14.0

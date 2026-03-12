@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OpPay Docs — Documentation, FAQ & Terms</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg:#040610;--card:#0c1020;--card2:#0f1328;--border:#1c2238;
+      --text:#eef0f8;--muted:#55617a;--sub:#8a93a8;
+      --orange:#f7931a;--orange-dark:#d4780f;
+      --green:#10b981;--blue:#3b82f6;--purple:#7c3aed;--purple-light:#a78bfa;
+      --sidebar-w:260px;
+    }
+    html{scroll-behavior:smooth;}
+    body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+    /* ── NAV ── */
+    .nav{position:fixed;top:0;left:0;right:0;z-index:200;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(4,6,16,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+    .nav-logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:white;font-weight:900;font-size:18px;letter-spacing:-0.4px;}
+    .nav-logo-icon{width:30px;height:30px;background:linear-gradient(135deg,#f7931a,#d4780f);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(247,147,26,0.3);}
+    .nav-logo span{color:var(--orange);}
+    .nav-badge{font-size:11px;font-weight:700;background:rgba(247,147,26,0.1);border:1px solid rgba(247,147,26,0.2);color:var(--orange);padding:3px 10px;border-radius:20px;}
+    .nav-right{display:flex;align-items:center;gap:12px;}
+    .nav-link{font-size:13px;color:var(--sub);text-decoration:none;transition:color 0.15s;}
+    .nav-link:hover{color:white;}
+    .nav-cta{background:linear-gradient(135deg,#f7931a,#d4780f);color:#fff;font-size:13px;font-weight:700;padding:7px 16px;border-radius:20px;text-decoration:none;transition:all 0.15s;}
+    .nav-cta:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(247,147,26,0.35);}
+
+    /* ── LAYOUT ── */
+    .docs-layout{display:flex;padding-top:60px;min-height:100vh;}
+
+    /* ── SIDEBAR ── */
+    .sidebar{width:var(--sidebar-w);flex-shrink:0;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;border-right:1px solid var(--border);padding:24px 0;background:rgba(7,9,21,0.6);}
+    .sidebar::-webkit-scrollbar{width:4px;}
+    .sidebar::-webkit-scrollbar-track{background:transparent;}
+    .sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+    .sb-section{margin-bottom:28px;}
+    .sb-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);padding:0 20px;margin-bottom:8px;}
+    .sb-link{display:flex;align-items:center;gap:8px;padding:7px 20px;font-size:13px;font-weight:500;color:var(--sub);text-decoration:none;transition:all 0.15s;border-left:2px solid transparent;line-height:1.4;}
+    .sb-link:hover{color:var(--text);background:rgba(255,255,255,0.03);}
+    .sb-link.active{color:var(--orange);border-left-color:var(--orange);background:rgba(247,147,26,0.05);}
+    .sb-link-icon{font-size:14px;flex-shrink:0;}
+    .sb-divider{height:1px;background:var(--border);margin:12px 20px;}
+
+    /* ── CONTENT ── */
+    .docs-content{flex:1;max-width:860px;padding:48px 56px 100px;min-width:0;}
+
+    /* ── SECTIONS ── */
+    .doc-section{margin-bottom:80px;scroll-margin-top:80px;}
+    .doc-section:last-child{margin-bottom:0;}
+    .sec-eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--orange);margin-bottom:10px;}
+    .sec-eyebrow.purple{color:var(--purple-light);}
+    .sec-eyebrow.green{color:var(--green);}
+    .sec-eyebrow.blue{color:var(--blue);}
+    h1.page-title{font-size:42px;font-weight:900;letter-spacing:-1.5px;line-height:1.15;color:white;margin-bottom:16px;}
+    h2.sec-h{font-size:28px;font-weight:800;letter-spacing:-0.8px;color:white;margin-bottom:10px;line-height:1.2;}
+    h3.sub-h{font-size:18px;font-weight:700;color:white;margin-bottom:8px;margin-top:32px;}
+    .doc-lead{font-size:17px;color:var(--sub);line-height:1.8;margin-bottom:32px;max-width:680px;}
+    .doc-p{font-size:14px;color:var(--sub);line-height:1.85;margin-bottom:16px;}
+    .doc-p strong{color:var(--text);}
+    .doc-p a{color:var(--orange);text-decoration:none;}
+    .doc-p a:hover{text-decoration:underline;}
+
+    /* ── HERO BANNER ── */
+    .docs-hero{background:linear-gradient(135deg,rgba(247,147,26,0.06) 0%,rgba(124,58,237,0.04) 100%);border:1px solid rgba(247,147,26,0.12);border-radius:20px;padding:36px 40px;margin-bottom:56px;position:relative;overflow:hidden;}
+    .docs-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;background:radial-gradient(circle,rgba(247,147,26,0.1) 0%,transparent 70%);pointer-events:none;}
+    .docs-hero-title{font-size:32px;font-weight:900;letter-spacing:-1px;color:white;margin-bottom:10px;}
+    .docs-hero-sub{font-size:15px;color:var(--sub);line-height:1.7;max-width:540px;margin-bottom:24px;}
+    .docs-hero-cards{display:flex;gap:12px;flex-wrap:wrap;}
+    .docs-hero-card{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:12px;font-weight:600;color:var(--sub);text-decoration:none;transition:all 0.15s;}
+    .docs-hero-card:hover{border-color:rgba(247,147,26,0.3);color:white;background:rgba(247,147,26,0.05);}
+    .docs-hero-card-icon{font-size:16px;}
+
+    /* ── CODE BLOCKS ── */
+    .code-block{background:#07091a;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:20px 0;}
+    .code-block-header{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.2);}
+    .code-block-lang{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+    .code-copy{font-size:11px;font-weight:600;color:var(--muted);background:none;border:1px solid var(--border);border-radius:6px;padding:3px 10px;cursor:pointer;transition:all 0.15s;font-family:inherit;}
+    .code-copy:hover{color:white;border-color:var(--sub);}
+    .code-block pre{padding:20px 20px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.7;color:#c9d1d9;overflow-x:auto;}
+    .code-block pre .kw{color:#ff7b72;}
+    .code-block pre .fn{color:#d2a8ff;}
+    .code-block pre .st{color:#a5d6ff;}
+    .code-block pre .cm{color:#6e7681;}
+    .code-block pre .nm{color:#79c0ff;}
+    .code-block pre .op{color:#ffa657;}
+    .code-block pre .bo{color:#f97583;}
+
+    /* ── PARAM TABLE ── */
+    .param-table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px;}
+    .param-table th{text-align:left;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);border-bottom:2px solid var(--border);}
+    .param-table td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:top;line-height:1.5;}
+    .param-table tr:last-child td{border-bottom:none;}
+    .param-table td:first-child{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--orange);white-space:nowrap;}
+    .param-table td:nth-child(2){color:var(--blue);font-family:'JetBrains Mono',monospace;font-size:12px;}
+    .param-table td:nth-child(3){color:var(--sub);}
+    .param-req{font-size:10px;font-weight:700;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:#f87171;padding:1px 7px;border-radius:10px;vertical-align:middle;margin-left:6px;}
+    .param-opt{font-size:10px;font-weight:700;background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--muted);padding:1px 7px;border-radius:10px;vertical-align:middle;margin-left:6px;}
+
+    /* ── CALLOUT ── */
+    .callout{display:flex;gap:14px;padding:16px 20px;border-radius:12px;margin:20px 0;font-size:13px;line-height:1.7;}
+    .callout.info{background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.2);color:#93c5fd;}
+    .callout.tip{background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);color:#6ee7b7;}
+    .callout.warn{background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.2);color:#fcd34d;}
+    .callout.purple{background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.2);color:#c4b5fd;}
+    .callout-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+    .callout strong{color:white;}
+
+    /* ── STEPS ── */
+    .step-list{display:flex;flex-direction:column;gap:0;margin:20px 0;}
+    .step-item{display:flex;gap:20px;padding-bottom:28px;position:relative;}
+    .step-item:last-child{padding-bottom:0;}
+    .step-item::before{content:'';position:absolute;left:18px;top:38px;bottom:0;width:1px;background:var(--border);}
+    .step-item:last-child::before{display:none;}
+    .step-num{width:36px;height:36px;border-radius:50%;background:rgba(247,147,26,0.12);border:1.5px solid rgba(247,147,26,0.3);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:var(--orange);flex-shrink:0;}
+    .step-body{}
+    .step-title{font-size:15px;font-weight:700;color:white;margin-bottom:5px;padding-top:6px;}
+    .step-sub{font-size:13px;color:var(--sub);line-height:1.65;}
+
+    /* ── FAQ ── */
+    .faq-list{display:flex;flex-direction:column;gap:4px;margin:20px 0;}
+    .faq-item{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card);transition:border-color 0.15s;}
+    .faq-item.open{border-color:rgba(247,147,26,0.25);}
+    .faq-q{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;cursor:pointer;font-size:14px;font-weight:600;color:var(--text);gap:12px;user-select:none;}
+    .faq-q:hover{color:white;}
+    .faq-chevron{font-size:12px;color:var(--muted);transition:transform 0.2s;flex-shrink:0;}
+    .faq-item.open .faq-chevron{transform:rotate(180deg);}
+    .faq-a{display:none;padding:0 20px 18px;font-size:13px;color:var(--sub);line-height:1.75;}
+    .faq-item.open .faq-a{display:block;}
+    .faq-a strong{color:var(--text);}
+    .faq-a a{color:var(--orange);text-decoration:none;}
+
+    /* ── METHOD CARDS ── */
+    .method-cards{display:flex;flex-direction:column;gap:12px;margin:20px 0;}
+    .method-card{display:flex;gap:16px;padding:18px 20px;border:1.5px solid var(--border);border-radius:14px;background:var(--card);align-items:flex-start;}
+    .method-card-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+    .method-card-body{}
+    .method-card-name{font-size:15px;font-weight:700;color:white;margin-bottom:4px;}
+    .method-card-desc{font-size:13px;color:var(--sub);line-height:1.6;}
+    .method-card-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px;margin-top:6px;}
+
+    /* ── TERMS ── */
+    .terms-section{margin-bottom:36px;}
+    .terms-h{font-size:16px;font-weight:700;color:white;margin-bottom:10px;margin-top:32px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+    .terms-p{font-size:13px;color:var(--sub);line-height:1.85;margin-bottom:12px;}
+    .terms-p strong{color:var(--text);}
+    .terms-list{list-style:none;margin-bottom:14px;display:flex;flex-direction:column;gap:5px;}
+    .terms-list li{font-size:13px;color:var(--sub);line-height:1.7;padding-left:18px;position:relative;}
+    .terms-list li::before{content:'·';position:absolute;left:4px;color:var(--orange);}
+    .terms-meta{font-size:12px;color:var(--muted);margin-top:28px;padding:14px 18px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;line-height:1.6;}
+
+    /* ── DIVIDER ── */
+    .doc-divider{height:1px;background:var(--border);margin:60px 0;}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:960px){
+      .sidebar{display:none;}
+      .docs-content{padding:32px 24px 80px;}
+      h1.page-title{font-size:32px;}
+      h2.sec-h{font-size:24px;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-logo" href="index.html">
+    <div class="nav-logo-icon">₿</div>
+    Op<span>Pay</span>
+  </a>
+  <span class="nav-badge">Documentation</span>
+  <div class="nav-right">
+    <a class="nav-link" href="index.html">Home</a>
+    <a class="nav-link" href="setup.html">Get Started</a>
+    <a class="nav-cta" href="setup.html">Add to my site →</a>
+  </div>
+</nav>
+
+<div class="docs-layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-section">
+    <div class="sb-label">Getting Started</div>
+    <a class="sb-link active" href="#overview" onclick="setActive(this)"><span class="sb-link-icon">🏠</span>Overview</a>
+    <a class="sb-link" href="#quickstart" onclick="setActive(this)"><span class="sb-link-icon">⚡</span>Quick Start</a>
+    <a class="sb-link" href="#integration" onclick="setActive(this)"><span class="sb-link-icon">🔌</span>Integration Guide</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">SDK Reference</div>
+    <a class="sb-link" href="#sdk-open" onclick="setActive(this)"><span class="sb-link-icon">📦</span>OpPay.open()</a>
+    <a class="sb-link" href="#payment-methods" onclick="setActive(this)"><span class="sb-link-icon">💳</span>Payment Methods</a>
+    <a class="sb-link" href="#opcredit-ref" onclick="setActive(this)"><span class="sb-link-icon">🔒</span>OpCredit Escrow</a>
+    <a class="sb-link" href="#callbacks" onclick="setActive(this)"><span class="sb-link-icon">🔔</span>Callbacks & Events</a>
+    <a class="sb-link" href="#currencies" onclick="setActive(this)"><span class="sb-link-icon">🌍</span>Currencies</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Merchant</div>
+    <a class="sb-link" href="#webhooks" onclick="setActive(this)"><span class="sb-link-icon">🪝</span>Webhooks</a>
+    <a class="sb-link" href="#security" onclick="setActive(this)"><span class="sb-link-icon">🛡️</span>Security</a>
+    <a class="sb-link" href="#fees" onclick="setActive(this)"><span class="sb-link-icon">💰</span>Fees & Pricing</a>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-label">Support</div>
+    <a class="sb-link" href="#faq" onclick="setActive(this)"><span class="sb-link-icon">❓</span>FAQ</a>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Legal</div>
+    <a class="sb-link" href="#terms" onclick="setActive(this)"><span class="sb-link-icon">📄</span>Terms of Service</a>
+    <a class="sb-link" href="#privacy" onclick="setActive(this)"><span class="sb-link-icon">🔐</span>Privacy Policy</a>
+    <a class="sb-link" href="#cookies" onclick="setActive(this)"><span class="sb-link-icon">🍪</span>Cookie Policy</a>
+    <a class="sb-link" href="#aml" onclick="setActive(this)"><span class="sb-link-icon">⚖️</span>AML Statement</a>
+  </div>
+</aside>
+
+<!-- CONTENT -->
+<main class="docs-content">
+
+  <!-- HERO BANNER -->
+  <div class="docs-hero">
+    <div class="docs-hero-title">OpPay Documentation</div>
+    <div class="docs-hero-sub">Everything you need to accept Bitcoin payments on your website — SDK reference, integration guides, FAQ and legal documents.</div>
+    <div class="docs-hero-cards">
+      <a class="docs-hero-card" href="#quickstart"><span class="docs-hero-card-icon">⚡</span> Quick Start</a>
+      <a class="docs-hero-card" href="#sdk-open"><span class="docs-hero-card-icon">📦</span> API Reference</a>
+      <a class="docs-hero-card" href="#opcredit-ref"><span class="docs-hero-card-icon">🔒</span> OpCredit</a>
+      <a class="docs-hero-card" href="#faq"><span class="docs-hero-card-icon">❓</span> FAQ</a>
+      <a class="docs-hero-card" href="#terms"><span class="docs-hero-card-icon">📄</span> Terms</a>
+    </div>
+  </div>
+
+  <!-- ─── OVERVIEW ─────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="overview">
+    <div class="sec-eyebrow">Overview</div>
+    <h1 class="page-title">What is OpPay?</h1>
+    <p class="doc-lead">OpPay is a Bitcoin-native payment SDK that lets any website accept BTC payments in minutes — with zero KYC, zero bank accounts, and a fee of just 0.01% per transaction.</p>
+
+    <div class="method-cards">
+      <div class="method-card">
+        <div class="method-card-icon" style="background:rgba(247,147,26,0.1);">📱</div>
+        <div class="method-card-body">
+          <div class="method-card-name">OPNet Wallet App</div>
+          <div class="method-card-desc">The fastest and safest method. The customer opens the OPNet Wallet app, taps scan, and points the camera at the QR code. Payment is signed and broadcast in seconds — no browser connection, fully offline signing.</div>
+          <span class="method-card-badge" style="background:rgba(247,147,26,0.12);border:1px solid rgba(247,147,26,0.25);color:var(--orange);">SAFEST</span>
+        </div>
+      </div>
+      <div class="method-card">
+        <div class="method-card-icon" style="background:rgba(59,130,246,0.1);">₿</div>
+        <div class="method-card-body">
+          <div class="method-card-name">Bitcoin Address</div>
+          <div class="method-card-desc">Works with any Bitcoin wallet in the world. The customer scans the QR code or copies the address and sends the exact amount. OpPay monitors the mempool and confirms once the transaction is seen on-chain.</div>
+          <span class="method-card-badge" style="background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.22);color:#06b6d4;">UNIVERSAL</span>
+        </div>
+      </div>
+      <div class="method-card" style="border-color:rgba(124,58,237,0.25);">
+        <div class="method-card-icon" style="background:rgba(124,58,237,0.12);">🔒</div>
+        <div class="method-card-body">
+          <div class="method-card-name" style="color:#a78bfa;">OpCredit — Pay Later</div>
+          <div class="method-card-desc">The world's first Bitcoin-native buy-now-pay-later. The customer's BTC is locked in an OPNet smart contract on Bitcoin Layer 1. The merchant ships first. Funds are released when the customer confirms receipt — or fully refunded on a return.</div>
+          <span class="method-card-badge" style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);color:#a78bfa;">BUYER PROTECTED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ️</span>
+      <span><strong>Demo-only notice.</strong> This version of OpPay is a demonstration platform. No real Bitcoin is transferred. Mainnet production release is in development.</span>
+    </div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── QUICK START ──────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="quickstart">
+    <div class="sec-eyebrow">Getting Started</div>
+    <h2 class="sec-h">Quick Start</h2>
+    <p class="doc-p">Add a working Bitcoin payment button to any website in under 2 minutes. No backend required for the basic flow.</p>
+
+    <div class="step-list">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Get your API key</div>
+          <div class="step-sub">Complete the <a href="setup.html" style="color:var(--orange);text-decoration:none;">merchant onboarding</a> at <code style="background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:12px;">oppay.io/setup</code>. You'll receive your API key instantly — no identity verification required.</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Include the SDK script</div>
+          <div class="step-sub">Add one line to the <code style="background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:12px;">&lt;head&gt;</code> of every page where you want to offer Bitcoin payment.</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Call OpPay.open()</div>
+          <div class="step-sub">Trigger the payment modal from any button click. Pass the amount, currency and merchant details. Handle success and failure in your own callbacks.</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">Confirm payments via webhook</div>
+          <div class="step-sub">Register a webhook URL in your merchant dashboard. OpPay will POST a signed event to your server every time a payment confirms on-chain.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-block-header">
+        <span class="code-block-lang">HTML — Minimal example</span>
+        <button class="code-copy" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm">&lt;!-- 1. Load the SDK --&gt;</span>
+<span class="bo">&lt;script</span> <span class="op">src</span>=<span class="st">"https://cdn.oppay.io/v1/pay.js"</span><span class="bo">&gt;&lt;/script&gt;</span>
+
+<span class="cm">&lt;!-- 2. Your pay button --&gt;</span>
+<span class="bo">&lt;button</span> <span class="op">onclick</span>=<span class="st">"openPayment()"</span><span class="bo">&gt;</span>₿ Pay with Bitcoin<span class="bo">&lt;/button&gt;</span>
+
+<span class="cm">&lt;!-- 3. The call --&gt;</span>
+<span class="bo">&lt;script&gt;</span>
+<span class="kw">function</span> <span class="fn">openPayment</span>() {
+  <span class="nm">OpPay</span>.<span class="fn">open</span>({
+    <span class="op">amount</span>:      <span class="nm">49.99</span>,
+    <span class="op">btc</span>:         <span class="nm">0.000495</span>,
+    <span class="op">currency</span>:    <span class="st">'EUR'</span>,
+    <span class="op">merchant</span>:    <span class="st">'My Shop'</span>,
+    <span class="op">description</span>: <span class="st">'Order #1234'</span>,
+    <span class="op">api_key</span>:     <span class="st">'op_live_xxxxxxxxxxxx'</span>,
+    <span class="op">onSuccess</span>: (d) <span class="kw">=&gt;</span> console.<span class="fn">log</span>(<span class="st">'Paid!'</span>, d.<span class="op">txId</span>),
+    <span class="op">onFailure</span>: (d) <span class="kw">=&gt;</span> console.<span class="fn">log</span>(<span class="st">'Failed:'</span>, d.<span class="op">reason</span>),
+    <span class="op">onCancel</span>:  () <span class="kw">=&gt;</span> console.<span class="fn">log</span>(<span class="st">'Cancelled'</span>),
+  });
+}
+<span class="bo">&lt;/script&gt;</span></pre>
+    </div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── INTEGRATION ──────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="integration">
+    <div class="sec-eyebrow">Integration</div>
+    <h2 class="sec-h">Integration Guide</h2>
+    <p class="doc-p">OpPay works on any stack. Choose your platform below.</p>
+
+    <h3 class="sub-h">Shopify</h3>
+    <p class="doc-p">In your Shopify theme editor, go to <strong>Online Store → Themes → Edit code</strong>. Open <code style="background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:12px;">theme.liquid</code> and paste the SDK script before <code style="background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:12px;">&lt;/head&gt;</code>. Then add an OpPay button in your product template using a Liquid snippet.</p>
+
+    <h3 class="sub-h">WooCommerce</h3>
+    <p class="doc-p">Install the <strong>OpPay for WooCommerce</strong> plugin (available in the WordPress plugin directory). Enter your API key in the settings and OpPay will appear as a payment option at checkout automatically.</p>
+
+    <h3 class="sub-h">React / Next.js</h3>
+    <div class="code-block">
+      <div class="code-block-header">
+        <span class="code-block-lang">TypeScript — React hook</span>
+        <button class="code-copy" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="kw">import</span> { useCallback } <span class="kw">from</span> <span class="st">'react'</span>;
+
+<span class="kw">export function</span> <span class="fn">PayButton</span>({ amount, btc, merchant, description }) {
+  <span class="kw">const</span> handlePay = <span class="fn">useCallback</span>(() <span class="kw">=&gt;</span> {
+    <span class="nm">OpPay</span>.<span class="fn">open</span>({
+      amount, btc, merchant, description,
+      <span class="op">currency</span>: <span class="st">'EUR'</span>,
+      <span class="op">api_key</span>:  <span class="nm">process</span>.env.<span class="op">NEXT_PUBLIC_OPPAY_KEY</span>,
+      <span class="op">onSuccess</span>: (d) <span class="kw">=&gt;</span> router.<span class="fn">push</span>(<span class="st">`/order/confirmed?tx=${d.txId}`</span>),
+    });
+  }, [amount, btc, merchant, description]);
+
+  <span class="kw">return</span> &lt;<span class="nm">button</span> <span class="op">className</span>=<span class="st">"oppay-btn"</span> <span class="op">onClick</span>={handlePay}&gt;₿ Pay&lt;/<span class="nm">button</span>&gt;;
+}</pre>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">💡</span>
+      <span><strong>Tip:</strong> Always calculate the BTC amount server-side using a live price feed before calling <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">OpPay.open()</code>. Never hardcode BTC amounts — the price moves.</span>
+    </div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── SDK OPEN ─────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="sdk-open">
+    <div class="sec-eyebrow">SDK Reference</div>
+    <h2 class="sec-h">OpPay.open( options )</h2>
+    <p class="doc-p">Opens the payment modal. All options are passed as a single configuration object.</p>
+
+    <table class="param-table">
+      <thead>
+        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>amount<span class="param-req">required</span></td><td>number</td><td>The price to charge, in the currency specified. Example: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">49.99</code></td></tr>
+        <tr><td>btc<span class="param-req">required</span></td><td>number</td><td>The exact BTC amount equivalent. Displayed to the customer. Example: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">0.000495</code></td></tr>
+        <tr><td>currency<span class="param-req">required</span></td><td>string</td><td>ISO 4217 currency code for the display price. Supported: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">EUR USD GBP JPY CHF AUD CAD</code></td></tr>
+        <tr><td>merchant<span class="param-req">required</span></td><td>string</td><td>Your store name shown in the modal header. Example: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">"TechStore NL"</code></td></tr>
+        <tr><td>description<span class="param-opt">optional</span></td><td>string</td><td>Order description shown in the payment summary. Example: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">"Running Shoes #7203"</code></td></tr>
+        <tr><td>api_key<span class="param-opt">optional</span></td><td>string</td><td>Your OpPay merchant API key. Omit in demo mode. Required for live payments and webhook delivery.</td></tr>
+        <tr><td>session_id<span class="param-opt">optional</span></td><td>string</td><td>OpPay session ID for payment tracking and OPNet QR polling. Generated by the backend session API.</td></tr>
+        <tr><td>btc_address<span class="param-opt">optional</span></td><td>string</td><td>Your merchant Bitcoin address. If omitted, OpPay generates a demo address. Required for live mode.</td></tr>
+        <tr><td>onSuccess<span class="param-opt">optional</span></td><td>function</td><td>Callback fired when a payment confirms. Receives a <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">PaymentResult</code> object.</td></tr>
+        <tr><td>onFailure<span class="param-opt">optional</span></td><td>function</td><td>Callback fired when a payment fails or is disputed. Receives a <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">FailureResult</code> object.</td></tr>
+        <tr><td>onCancel<span class="param-opt">optional</span></td><td>function</td><td>Callback fired when the customer closes the modal without completing payment.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub-h">PaymentResult object (onSuccess)</h3>
+    <div class="code-block">
+      <div class="code-block-header"><span class="code-block-lang">TypeScript — PaymentResult</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+      <pre>{
+  <span class="op">txId</span>:      <span class="st">string</span>,   <span class="cm">// Bitcoin transaction hash</span>
+  <span class="op">method</span>:    <span class="st">'opnet' | 'btcaddr' | 'opcredit'</span>,
+  <span class="op">amount</span>:    <span class="st">number</span>,   <span class="cm">// amount in chosen currency</span>
+  <span class="op">currency</span>:  <span class="st">string</span>,   <span class="cm">// ISO currency code</span>
+  <span class="op">escrowId</span>?: <span class="st">string</span>,   <span class="cm">// only present for OpCredit payments</span>
+}</pre>
+    </div>
+
+    <h3 class="sub-h">OpPay.close()</h3>
+    <p class="doc-p">Programmatically closes the payment modal. Useful if you need to dismiss it from your own UI logic.</p>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── PAYMENT METHODS ──────────────────────────────────────────────────── -->
+  <section class="doc-section" id="payment-methods">
+    <div class="sec-eyebrow">SDK Reference</div>
+    <h2 class="sec-h">Payment Methods</h2>
+    <p class="doc-p">The OpPay modal always presents all three payment methods. You cannot hide or restrict methods — this ensures the best conversion rate across all customer wallet types.</p>
+
+    <h3 class="sub-h">OPNet Wallet App</h3>
+    <p class="doc-p">The customer scans a QR code with the OPNet mobile app. The transaction is signed offline in the app and broadcast directly to Bitcoin Layer 1. This is the most secure method — the private key never leaves the device and the payment app never connects to your website.</p>
+
+    <h3 class="sub-h">Bitcoin Address</h3>
+    <p class="doc-p">A standard Bitcoin payment address QR is shown. Any Bitcoin wallet (Coinbase, Ledger, BlueWallet, Cash App, etc.) can scan it and send the exact amount. OpPay monitors the mempool for the transaction and confirms it after 1 block. The customer clicks <em>"I've sent the BTC"</em> and OpPay starts watching.</p>
+
+    <h3 class="sub-h">OpCredit — Buy Now Pay Later</h3>
+    <p class="doc-p">See the <a href="#opcredit-ref">OpCredit reference</a> section for full details.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠️</span>
+      <span><strong>Note for gambling / gaming merchants:</strong> OpCredit (Pay Later) is not available for gambling, gaming credits, or digital goods where the service is consumed immediately. If you are a gambling merchant, contact support and we will configure your account to hide the OpCredit option.</span>
+    </div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── OPCREDIT ─────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="opcredit-ref">
+    <div class="sec-eyebrow purple">OpCredit</div>
+    <h2 class="sec-h" style="color:#a78bfa;">OpCredit — Escrow Reference</h2>
+    <p class="doc-p">OpCredit is OpPay's Bitcoin-native buy-now-pay-later system. It uses an OPNet smart contract deployed on Bitcoin Layer 1 to hold funds in escrow between buyer and merchant.</p>
+
+    <h3 class="sub-h">How the escrow works</h3>
+    <div class="step-list">
+      <div class="step-item">
+        <div class="step-num" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.3);color:#a78bfa;">1</div>
+        <div class="step-body">
+          <div class="step-title">Customer locks BTC in the smart contract</div>
+          <div class="step-sub">The customer's BTC is transferred to an OPNet escrow contract on Bitcoin Layer 1. The contract address is unique per order. The merchant can see the locked balance but <strong>cannot withdraw it yet</strong>.</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num" style="background:rgba(59,130,246,0.12);border-color:rgba(59,130,246,0.3);color:#93c5fd;">2</div>
+        <div class="step-body">
+          <div class="step-title">Merchant ships the order</div>
+          <div class="step-sub">The merchant's dashboard shows the escrow as <strong>LOCKED</strong>. This is their signal to ship. The merchant ships without receiving any payment yet — the BTC guarantee covers the risk.</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num" style="background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.3);color:#6ee7b7;">3a</div>
+        <div class="step-body">
+          <div class="step-title">Customer confirms receipt → BTC released to merchant</div>
+          <div class="step-sub">When the order arrives, the customer clicks <strong>"Confirm Received"</strong> in the OpPay confirmation screen. The smart contract releases the BTC to the merchant's address instantly — on-chain, irreversible.</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.25);color:#f87171;">3b</div>
+        <div class="step-body">
+          <div class="step-title">Customer returns the order → BTC refunded</div>
+          <div class="step-sub">If the customer clicks <strong>"Return Order"</strong>, a return dispute is opened. The merchant must confirm receipt of the returned goods before BTC is refunded. If the merchant does not respond within <strong>7 days</strong>, the contract auto-refunds the customer.</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num" style="background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.25);color:#fcd34d;">4</div>
+        <div class="step-body">
+          <div class="step-title">Auto-release after 14 days</div>
+          <div class="step-sub">If neither action is taken within 14 days, the smart contract automatically releases the BTC to the merchant. This protects merchants against customers who simply forget to confirm receipt.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout purple">
+      <span class="callout-icon">🔒</span>
+      <span><strong>Smart contract security:</strong> The escrow contract is deployed on Bitcoin Layer 1 via OPNet. Neither OpPay, the merchant, nor any third party can access the funds without the conditions being met. The code is fully auditable on-chain.</span>
+    </div>
+
+    <h3 class="sub-h">Escrow identifiers in callbacks</h3>
+    <p class="doc-p">When an OpCredit payment is confirmed, <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">onSuccess</code> fires with <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">method: 'opcredit'</code> and an <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">escrowId</code> like <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">ESC-A3F7C2B1</code>. Store this ID — you will need it to correlate webhook events when the escrow is released or disputed.</p>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── CALLBACKS ────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="callbacks">
+    <div class="sec-eyebrow">SDK Reference</div>
+    <h2 class="sec-h">Callbacks & Events</h2>
+    <p class="doc-p">OpPay uses three client-side callbacks. For server-side confirmation use <a href="#webhooks">webhooks</a> — never trust the client callback alone for order fulfilment.</p>
+
+    <div class="code-block">
+      <div class="code-block-header"><span class="code-block-lang">JavaScript — All callbacks</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+      <pre><span class="nm">OpPay</span>.<span class="fn">open</span>({
+  <span class="cm">// ... amount, btc, etc.</span>
+
+  <span class="op">onSuccess</span>: (result) <span class="kw">=&gt;</span> {
+    <span class="cm">// Fires on: confirmed payment, escrowed OpCredit, confirmed receipt</span>
+    console.<span class="fn">log</span>(result.<span class="op">txId</span>);      <span class="cm">// Bitcoin tx hash</span>
+    console.<span class="fn">log</span>(result.<span class="op">method</span>);    <span class="cm">// 'opnet' | 'btcaddr' | 'opcredit'</span>
+    console.<span class="fn">log</span>(result.<span class="op">escrowId</span>);  <span class="cm">// only for opcredit</span>
+  },
+
+  <span class="op">onFailure</span>: (result) <span class="kw">=&gt;</span> {
+    <span class="cm">// Fires on: tx rejected, escrow failed, return requested</span>
+    console.<span class="fn">log</span>(result.<span class="op">reason</span>);
+    <span class="cm">// Reasons: 'rejected' | 'escrow_failed' | 'returned' | 'cancelled'</span>
+  },
+
+  <span class="op">onCancel</span>: () <span class="kw">=&gt;</span> {
+    <span class="cm">// Customer closed modal without completing payment</span>
+  },
+});</pre>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠️</span>
+      <span><strong>Security warning:</strong> Do not fulfil orders based on <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">onSuccess</code> alone. Always wait for the webhook confirmation from the OpPay server, which verifies the transaction on Bitcoin Layer 1.</span>
+    </div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── CURRENCIES ───────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="currencies">
+    <div class="sec-eyebrow green">Currencies</div>
+    <h2 class="sec-h">Currency Support</h2>
+    <p class="doc-p">OpPay displays prices in the customer's preferred fiat currency, but every payment settles on-chain in Bitcoin. This means <strong>OpPay works for every country in the world</strong> — no currency conversion fees, no exchange markup, no blocked regions.</p>
+
+    <table class="param-table">
+      <thead><tr><th>Code</th><th>Currency</th><th>Country / Region</th></tr></thead>
+      <tbody>
+        <tr><td>EUR</td><td>Euro</td><td>Eurozone (19 countries)</td></tr>
+        <tr><td>USD</td><td>US Dollar</td><td>United States + 11 countries</td></tr>
+        <tr><td>GBP</td><td>British Pound</td><td>United Kingdom</td></tr>
+        <tr><td>JPY</td><td>Japanese Yen</td><td>Japan</td></tr>
+        <tr><td>CHF</td><td>Swiss Franc</td><td>Switzerland</td></tr>
+        <tr><td>AUD</td><td>Australian Dollar</td><td>Australia</td></tr>
+        <tr><td>CAD</td><td>Canadian Dollar</td><td>Canada</td></tr>
+      </tbody>
+    </table>
+
+    <p class="doc-p">BTC conversion rates are fetched live from CoinGecko at the time <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">OpPay.open()</code> is called. Rates are cached for 60 seconds. We recommend passing a pre-calculated <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">btc</code> amount from your server to ensure accuracy.</p>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── WEBHOOKS ─────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="webhooks">
+    <div class="sec-eyebrow">Merchant</div>
+    <h2 class="sec-h">Webhooks</h2>
+    <p class="doc-p">OpPay sends a signed HTTP POST to your webhook URL every time a payment event occurs. Configure your webhook URL in the merchant dashboard.</p>
+
+    <h3 class="sub-h">Event types</h3>
+    <table class="param-table">
+      <thead><tr><th>Event</th><th>Trigger</th></tr></thead>
+      <tbody>
+        <tr><td>payment.confirmed</td><td>Bitcoin transaction received at least 1 confirmation on-chain</td></tr>
+        <tr><td>payment.failed</td><td>Transaction was rejected or timed out</td></tr>
+        <tr><td>escrow.locked</td><td>OpCredit escrow contract deployed and funded by buyer</td></tr>
+        <tr><td>escrow.released</td><td>Buyer confirmed receipt — BTC sent to merchant address</td></tr>
+        <tr><td>escrow.disputed</td><td>Buyer opened a return request</td></tr>
+        <tr><td>escrow.refunded</td><td>BTC refunded to buyer after successful return</td></tr>
+        <tr><td>escrow.expired</td><td>14-day auto-release triggered — BTC sent to merchant</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub-h">Webhook payload</h3>
+    <div class="code-block">
+      <div class="code-block-header"><span class="code-block-lang">JSON — Webhook body</span><button class="code-copy" onclick="copyCode(this)">Copy</button></div>
+      <pre>{
+  <span class="op">"event"</span>:      <span class="st">"payment.confirmed"</span>,
+  <span class="op">"txId"</span>:       <span class="st">"0x4a3f2c1d..."</span>,
+  <span class="op">"amount"</span>:     <span class="nm">49.99</span>,
+  <span class="op">"currency"</span>:   <span class="st">"EUR"</span>,
+  <span class="op">"btc"</span>:        <span class="nm">0.000495</span>,
+  <span class="op">"method"</span>:     <span class="st">"btcaddr"</span>,
+  <span class="op">"merchant_id"</span>: <span class="st">"mer_xxxx"</span>,
+  <span class="op">"session_id"</span>:  <span class="st">"sess_xxxx"</span>,
+  <span class="op">"timestamp"</span>:  <span class="nm">1710000000</span>,
+  <span class="op">"signature"</span>:  <span class="st">"sha256=..."</span>
+}</pre>
+    </div>
+
+    <p class="doc-p">Validate the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">signature</code> header against your webhook secret before processing. Respond with HTTP <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">200 OK</code> within 5 seconds or OpPay will retry up to 3 times.</p>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── SECURITY ─────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="security">
+    <div class="sec-eyebrow">Merchant</div>
+    <h2 class="sec-h">Security</h2>
+
+    <h3 class="sub-h">API Key Security</h3>
+    <p class="doc-p">Your API key identifies your merchant account. <strong>Never expose your live API key in client-side code or public repositories.</strong> Use environment variables. For frontend use, use the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">op_pub_</code> public key which has read-only scopes.</p>
+
+    <h3 class="sub-h">Bitcoin Address Rotation</h3>
+    <p class="doc-p">For high-volume merchants, we recommend generating a unique Bitcoin address per order via the Sessions API. This enables precise payment matching and prevents any amount confusion. The <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">btc_address</code> and <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">session_id</code> parameters in <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">OpPay.open()</code> support this pattern.</p>
+
+    <h3 class="sub-h">No KYC architecture</h3>
+    <p class="doc-p">OpPay does not collect, store, or process personal data about your customers. There is no customer registration, no ID verification, and no email requirement. The only identifying information is the on-chain Bitcoin transaction, which is public by nature of the Bitcoin protocol.</p>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── FEES ─────────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="fees">
+    <div class="sec-eyebrow">Merchant</div>
+    <h2 class="sec-h">Fees & Pricing</h2>
+    <p class="doc-p">OpPay has the simplest and lowest pricing in the payment industry.</p>
+
+    <table class="param-table">
+      <thead><tr><th>Item</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Setup & integration</td><td style="color:var(--green);">Free — €0</td></tr>
+        <tr><td>Monthly / yearly subscription</td><td style="color:var(--green);">Free — €0</td></tr>
+        <tr><td>API calls</td><td style="color:var(--green);">Free — €0</td></tr>
+        <tr><td>Webhook delivery</td><td style="color:var(--green);">Free — €0</td></tr>
+        <tr><td>Welcome bonus — first €100,000 in sales</td><td style="color:var(--green);">Free — €0 (0% fee)</td></tr>
+        <tr><td>Platform service fee (after €100k)</td><td style="color:var(--orange);">0.01% per confirmed transaction</td></tr>
+        <tr><td>Bitcoin network fee (miner fee)</td><td style="color:var(--sub);">Variable — paid by the sender</td></tr>
+        <tr><td>OpCredit escrow fee</td><td style="color:var(--orange);">0.01% (included in base fee)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <span class="callout-icon">🎉</span>
+      <span><strong>Welcome bonus:</strong> New merchants pay zero platform fees on their first €100,000 in confirmed sales. This is automatically tracked in your merchant dashboard with a live progress bar.</span>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">💰</span>
+      <span><strong>0.01% means:</strong> on a €100 sale, OpPay takes 1 cent. Stripe takes ~€3.20. PayPal takes ~€3.49. OpPay is up to 300× cheaper.</span>
+    </div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── FAQ ──────────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="faq">
+    <div class="sec-eyebrow blue">Support</div>
+    <h2 class="sec-h">Frequently Asked Questions</h2>
+
+    <div class="faq-list">
+
+      <div class="faq-item open">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          What is OpPay and how does it work?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          OpPay is a Bitcoin payment SDK. You embed one script tag on your website, and a professional payment modal appears when a customer clicks Pay. The modal supports three payment methods: OPNet Wallet App (QR scan), Bitcoin Address (any wallet), and OpCredit (pay later via escrow). Payments settle on Bitcoin Layer 1 — real BTC goes directly to your wallet. No middleman, no bank account needed.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Do I need to register or verify my identity (KYC)?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          <strong>No.</strong> OpPay never asks for your identity, passport, address, or any personal documents — for merchants or customers. You only need a Bitcoin wallet address to receive payments. This is by design: Bitcoin is permissionless, and OpPay respects that. Complete anonymity is guaranteed at the protocol level.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Which currencies are supported?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          OpPay displays prices in EUR, USD, GBP, JPY, CHF, AUD, and CAD. Because every payment settles in Bitcoin on-chain, OpPay effectively works for <strong>every country in the world</strong> — we just show the price in whichever fiat currency your store uses. The BTC amount is calculated at live rates from CoinGecko at checkout time.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          What is OpCredit and how is it different from Klarna or Afterpay?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          OpCredit is a <strong>Bitcoin-native buy-now-pay-later</strong> system. Unlike Klarna or Afterpay, it does not involve credit scores, personal data, or debt. Instead, the customer's BTC is locked in an OPNet smart contract on Bitcoin Layer 1. The merchant ships first. The customer confirms receipt and the BTC is released. If the customer wants to return, they open a dispute and the BTC is refunded. <strong>No credit check, no identity, no loan</strong> — just a smart contract guarantee.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          How long does a Bitcoin payment take?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          With the <strong>OPNet Wallet App method</strong>, the customer's transaction is broadcast immediately — OpPay detects it in the mempool within seconds and confirms after the first Bitcoin block (~10 minutes). For the <strong>Bitcoin Address method</strong>, confirmation takes 1–3 Bitcoin blocks (~10–30 minutes). For <strong>OpCredit</strong>, the escrow is deployed and confirmed within one block and the merchant can ship immediately after.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          What is the OpPay fee?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          <strong>0.01% per confirmed transaction.</strong> That is 1 cent on a €100 order. There are no setup fees, no monthly fees, no hidden charges, and no minimum transaction size. The Bitcoin network miner fee is paid separately by the sender (customer) as part of their Bitcoin transaction.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Can customers charge back a Bitcoin payment?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          <strong>No.</strong> Confirmed Bitcoin transactions are final and irreversible by protocol. There are no chargebacks. For merchants, this eliminates one of the biggest costs and risks of card processing. For customers who need protection, the <strong>OpCredit escrow system</strong> provides a fair dispute process without relying on bank reversals.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Where does my Bitcoin go after a payment?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          Directly to your Bitcoin wallet address. OpPay does not hold funds, custody BTC, or route payments through any escrow (except for OpCredit orders, where the smart contract does). You enter your Bitcoin receiving address when setting up your merchant account, and all confirmed payments are sent straight there on-chain — no withdrawals, no waiting period.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Is OpPay available worldwide?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          <strong>Yes.</strong> Bitcoin has no borders. OpPay works in every country that can access the internet and Bitcoin network. There are no country restrictions, no blocked regions, no sanctions screening (as we handle no fiat). If you have a Bitcoin wallet, you can use OpPay — as a merchant or a customer.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Can I integrate OpPay with Shopify or WooCommerce?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          Yes. OpPay provides dedicated integration paths for <strong>Shopify</strong> (theme code injection), <strong>WooCommerce</strong> (plugin), <strong>React/Next.js</strong> (npm package), and plain HTML. See the <a href="#integration">Integration Guide</a> for step-by-step instructions for each platform.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          What happens if I lose my API key?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          Log into your merchant dashboard and generate a new API key. Old keys can be revoked immediately. Your transaction history and Bitcoin address are linked to your merchant account, not the key — so regenerating does not affect past payments.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Is this real Bitcoin or a test network?
+          <span class="faq-chevron">▼</span>
+        </div>
+        <div class="faq-a">
+          The current public demo on this site is a <strong>simulation only</strong> — no real Bitcoin is transferred, all confirmations are simulated. The production OpPay platform uses real Bitcoin on Bitcoin Layer 1 (mainnet). Testnet access for development is available to registered merchants — use the OPNet Signet testnet for integration testing.
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── TERMS OF SERVICE ─────────────────────────────────────────────────── -->
+  <section class="doc-section" id="terms">
+    <div class="sec-eyebrow">Legal</div>
+    <h2 class="sec-h">Terms of Service</h2>
+    <p class="doc-p" style="color:var(--muted);">Last updated: March 1, 2026 &nbsp;·&nbsp; Effective: March 1, 2026</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠️</span>
+      <span>Please read these Terms of Service carefully before using the OpPay platform. By registering as a merchant or using the OpPay SDK on your website, you agree to be bound by these terms.</span>
+    </div>
+
+    <div class="terms-h">1. Definitions</div>
+    <div class="terms-p"><strong>"OpPay"</strong> refers to the OpPay payment platform, SDK, API, merchant dashboard, and all associated services provided by OpPay B.V. (in formation), registered in the Netherlands.</div>
+    <div class="terms-p"><strong>"Merchant"</strong> refers to any business or individual who registers an OpPay merchant account and uses the OpPay SDK to accept payments on their website or application.</div>
+    <div class="terms-p"><strong>"Customer"</strong> refers to the end user who initiates a Bitcoin payment through the OpPay modal on a Merchant's website.</div>
+    <div class="terms-p"><strong>"OpCredit"</strong> refers to OpPay's Bitcoin escrow payment feature, which uses OPNet smart contracts on Bitcoin Layer 1.</div>
+    <div class="terms-p"><strong>"BTC"</strong> and <strong>"Bitcoin"</strong> refer to the Bitcoin cryptocurrency operating on the Bitcoin Layer 1 mainnet blockchain.</div>
+
+    <div class="terms-h">2. Service Description</div>
+    <div class="terms-p">OpPay provides a software development kit (SDK) and associated backend infrastructure that enables Merchants to accept Bitcoin payments on their websites. OpPay is a <strong>non-custodial</strong> payment facilitation service — we do not hold, custody, transmit, or control any Bitcoin on behalf of Merchants or Customers, except as temporarily locked in OPNet escrow contracts during OpCredit transactions.</div>
+    <div class="terms-p">OpPay does not operate as a money services business, payment institution, or electronic money institution under any jurisdiction, as we do not hold or transmit fiat currency and do not custody Bitcoin in the ordinary course.</div>
+
+    <div class="terms-h">3. Merchant Account & Eligibility</div>
+    <div class="terms-p">3.1 Any person or legal entity may register as a Merchant. OpPay does not require identity verification (KYC) to create an account or use the service.</div>
+    <div class="terms-p">3.2 Merchants are responsible for their own legal compliance in their jurisdiction, including any obligations related to accepting cryptocurrency payments, tax reporting, and consumer protection laws.</div>
+    <div class="terms-p">3.3 Merchants must not use OpPay to facilitate transactions that are illegal in their jurisdiction or the customer's jurisdiction, including but not limited to: fraud, money laundering, terrorist financing, sale of prohibited substances, or circumventing financial sanctions.</div>
+    <div class="terms-p">3.4 By accepting these terms, the Merchant represents that their business and the transactions they process comply with all applicable laws.</div>
+
+    <div class="terms-h">4. Fees</div>
+    <div class="terms-p">4.1 OpPay charges a platform service fee of <strong>0.01% (zero point zero one percent)</strong> of the Bitcoin value of each confirmed transaction.</div>
+    <div class="terms-p">4.2 The fee is automatically deducted at settlement. If technical implementation prevents automatic deduction, Merchants will be invoiced monthly for accrued fees.</div>
+    <div class="terms-p">4.3 Bitcoin network miner fees (transaction fees paid to Bitcoin miners) are separate from OpPay fees and are borne by the party broadcasting the transaction.</div>
+    <div class="terms-p">4.4 OpPay reserves the right to modify the fee structure with 30 days' written notice to registered Merchants.</div>
+
+    <div class="terms-h">5. Payments & Settlement</div>
+    <div class="terms-p">5.1 OpPay is non-custodial. Bitcoin payments flow directly from the Customer's wallet to the Merchant's designated Bitcoin address. OpPay does not hold funds at any point in the standard payment flow.</div>
+    <div class="terms-p">5.2 Confirmed Bitcoin transactions are <strong>final and irreversible</strong>. OpPay cannot reverse, cancel, or refund a confirmed on-chain Bitcoin transaction.</div>
+    <div class="terms-p">5.3 Merchants are solely responsible for their refund and return policies. OpPay provides the OpCredit escrow mechanism as a technical tool but is not a party to the underlying commercial transaction.</div>
+
+    <div class="terms-h">6. OpCredit Escrow Terms</div>
+    <div class="terms-p">6.1 OpCredit uses smart contracts deployed on the OPNet protocol on Bitcoin Layer 1. The smart contract code governs the release, refund, and auto-expiry of escrowed funds.</div>
+    <div class="terms-p">6.2 OpPay does not control, modify, or have access to funds held in OpCredit escrow contracts. The contract executes automatically based on on-chain conditions.</div>
+    <div class="terms-p">6.3 The standard escrow duration is 14 days from deployment. If neither the Customer nor the Merchant takes action, the smart contract auto-releases funds to the Merchant after 14 days.</div>
+    <div class="terms-p">6.4 Return disputes must be initiated within 14 days of the escrow deployment date.</div>
+    <div class="terms-p">6.5 OpCredit is not available for gambling merchants, digital goods consumed immediately, or service-based transactions where delivery cannot be physically confirmed.</div>
+
+    <div class="terms-h">7. Prohibited Activities</div>
+    <div class="terms-p">Merchants may not use OpPay in connection with:</div>
+    <ul class="terms-list">
+      <li>Illegal goods or services of any kind</li>
+      <li>Money laundering, terrorist financing, or sanctions evasion</li>
+      <li>Fraudulent transactions, fake merchant accounts, or phishing</li>
+      <li>High-risk financial products (securities, unregulated financial instruments) without proper licensing</li>
+      <li>Adult content in jurisdictions where it is illegal</li>
+      <li>Counterfeit goods or trademark infringement</li>
+      <li>Multi-level marketing schemes or pyramid schemes</li>
+      <li>Proceeds from theft, extortion, or ransomware</li>
+    </ul>
+    <div class="terms-p">OpPay reserves the right to terminate any merchant account without notice if we determine, in our sole discretion, that the account is being used for prohibited activities.</div>
+
+    <div class="terms-h">8. Disclaimer of Warranties</div>
+    <div class="terms-p">OpPay is provided <strong>"as is"</strong> and <strong>"as available"</strong> without any express or implied warranties, including but not limited to merchantability, fitness for a particular purpose, or non-infringement. OpPay does not warrant that the service will be uninterrupted, error-free, or that Bitcoin network conditions will be consistent.</div>
+
+    <div class="terms-h">9. Limitation of Liability</div>
+    <div class="terms-p">To the maximum extent permitted by applicable law, OpPay and its officers, directors, employees, and partners shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including but not limited to loss of Bitcoin, loss of profits, or loss of business, arising from your use of the OpPay service.</div>
+    <div class="terms-p">OpPay's total aggregate liability in connection with these Terms shall not exceed the total fees paid by the Merchant to OpPay in the 12 months preceding the claim.</div>
+
+    <div class="terms-h">10. Governing Law</div>
+    <div class="terms-p">These Terms shall be governed by and construed in accordance with the laws of the Netherlands, without regard to conflict of law principles. Any disputes shall be submitted to the exclusive jurisdiction of the courts of Amsterdam, the Netherlands.</div>
+
+    <div class="terms-h">11. Changes to Terms</div>
+    <div class="terms-p">OpPay reserves the right to modify these Terms at any time. Merchants will be notified of material changes via the registered merchant email address. Continued use of OpPay after the effective date of changes constitutes acceptance.</div>
+
+    <div class="terms-meta">Questions about these terms? Contact us at <strong>legal@oppay.io</strong></div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── PRIVACY POLICY ───────────────────────────────────────────────────── -->
+  <section class="doc-section" id="privacy">
+    <div class="sec-eyebrow">Legal</div>
+    <h2 class="sec-h">Privacy Policy</h2>
+    <p class="doc-p" style="color:var(--muted);">Last updated: March 1, 2026</p>
+
+    <div class="terms-h">1. Our commitment to privacy</div>
+    <div class="terms-p">OpPay is built on a core principle: <strong>we collect as little data as possible</strong>. Bitcoin is a permissionless protocol — our infrastructure reflects that. Customer data is never required, never stored, and never sold.</div>
+
+    <div class="terms-h">2. Data we collect from Merchants</div>
+    <div class="terms-p">When you register as a merchant, we collect:</div>
+    <ul class="terms-list">
+      <li>Your merchant name or store name</li>
+      <li>Your website URL</li>
+      <li>Your Bitcoin receiving address</li>
+      <li>An email address (optional — only required for webhook notifications and account recovery)</li>
+    </ul>
+    <div class="terms-p">We do not collect national identification numbers, passports, proof of address, or any government-issued documents.</div>
+
+    <div class="terms-h">3. Data we collect about Customers</div>
+    <div class="terms-p"><strong>We collect zero personal data about Customers.</strong> When a Customer makes a payment via OpPay, the only information we process is:</div>
+    <ul class="terms-list">
+      <li>The Bitcoin transaction hash (public information on the Bitcoin blockchain)</li>
+      <li>The amount and currency of the payment</li>
+      <li>A session ID (anonymous, not linked to any personal identity)</li>
+    </ul>
+    <div class="terms-p">No name, email, IP address (beyond server-level logging required for security), shipping address, or any other personal data is collected from Customers.</div>
+
+    <div class="terms-h">4. Payment data</div>
+    <div class="terms-p">Bitcoin transactions are recorded on the public Bitcoin blockchain. This is immutable and outside OpPay's control. OpPay stores a record of transactions in your merchant dashboard for reporting purposes, but this data consists only of blockchain-public information.</div>
+
+    <div class="terms-h">5. Data retention</div>
+    <div class="terms-p">Merchant account data is retained as long as the account is active and for 2 years after account closure for legal and accounting purposes. Transaction logs are retained for 7 years in accordance with standard accounting regulations.</div>
+
+    <div class="terms-h">6. Third parties</div>
+    <div class="terms-p">OpPay uses the following third-party services:</div>
+    <ul class="terms-list">
+      <li><strong>CoinGecko</strong> — for live BTC price data (no personal data is shared)</li>
+      <li><strong>OPNet infrastructure</strong> — for Bitcoin Layer 1 transaction monitoring</li>
+    </ul>
+    <div class="terms-p">We do not use advertising networks, analytics trackers, or marketing data brokers.</div>
+
+    <div class="terms-h">7. Your rights (GDPR)</div>
+    <div class="terms-p">If you are located in the European Union, you have the right to access, correct, or delete the personal data we hold about you. You also have the right to data portability and the right to object to processing. To exercise these rights, contact <strong>privacy@oppay.io</strong>. We will respond within 30 days.</div>
+
+    <div class="terms-meta">Privacy questions? Contact <strong>privacy@oppay.io</strong></div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── COOKIE POLICY ────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="cookies">
+    <div class="sec-eyebrow">Legal</div>
+    <h2 class="sec-h">Cookie Policy</h2>
+
+    <div class="terms-p">OpPay uses minimal cookies. Our cookie usage is limited to:</div>
+
+    <table class="param-table">
+      <thead><tr><th>Cookie</th><th>Type</th><th>Purpose</th><th>Duration</th></tr></thead>
+      <tbody>
+        <tr><td>oppay_session</td><td style="color:var(--orange);">Essential</td><td>Merchant session authentication</td><td>Session</td></tr>
+        <tr><td>oppay_merchant</td><td style="color:var(--orange);">Essential</td><td>Remember merchant login state</td><td>30 days</td></tr>
+        <tr><td>oppay_currency</td><td style="color:var(--green);">Preference</td><td>Remember selected display currency</td><td>90 days</td></tr>
+      </tbody>
+    </table>
+
+    <div class="terms-p">We use <strong>no analytics cookies, no advertising cookies, and no tracking pixels</strong>. We do not use Google Analytics, Facebook Pixel, or any other third-party tracking service.</div>
+    <div class="terms-p">The OpPay SDK embedded on merchant websites does not set any cookies in the customer's browser. It uses <code style="font-family:'JetBrains Mono',monospace;font-size:12px;">localStorage</code> only to cache the last transaction in the customer's own browser (not transmitted to any server).</div>
+  </section>
+
+  <div class="doc-divider"></div>
+
+  <!-- ─── AML ──────────────────────────────────────────────────────────────── -->
+  <section class="doc-section" id="aml">
+    <div class="sec-eyebrow">Legal</div>
+    <h2 class="sec-h">AML Statement</h2>
+    <p class="doc-p" style="color:var(--muted);">Anti-Money Laundering & Counter-Terrorism Financing Statement</p>
+
+    <div class="terms-p">OpPay takes its obligations under anti-money laundering (AML) and counter-terrorism financing (CTF) laws seriously, to the extent applicable to our non-custodial, decentralized architecture.</div>
+
+    <div class="terms-h">Our position on AML</div>
+    <div class="terms-p">OpPay operates as a <strong>non-custodial technology provider</strong>. We do not transmit, hold, or control funds. Our SDK is software — like a point-of-sale terminal manufacturer — and does not constitute a money service business under most jurisdictions, including the Netherlands (DNB registration is not required for non-custodial software providers).</div>
+    <div class="terms-p">However, OpPay proactively enforces the following measures:</div>
+    <ul class="terms-list">
+      <li>Merchant terms of service prohibit use of OpPay for illegal activity, money laundering, or terrorist financing</li>
+      <li>Merchant accounts can be suspended if credible reports of illegal activity are received</li>
+      <li>We cooperate fully with law enforcement requests supported by valid legal process</li>
+      <li>We monitor for merchants operating in prohibited sectors</li>
+    </ul>
+
+    <div class="terms-h">VASP Status</div>
+    <div class="terms-p">OpPay does not qualify as a Virtual Asset Service Provider (VASP) under FATF guidance or the EU's MiCA regulation, as we do not exchange, transfer, or custody virtual assets. We provide payment infrastructure software only. Merchants who use OpPay to receive Bitcoin may have their own VASP obligations depending on their business model and jurisdiction — this is their sole responsibility.</div>
+
+    <div class="terms-meta">AML/compliance questions? Contact <strong>compliance@oppay.io</strong></div>
+  </section>
+
+</main>
+</div>
+
+<script>
+function setActive(el){
+  document.querySelectorAll('.sb-link').forEach(l=>l.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleFaq(el){
+  const item=el.parentElement;
+  item.classList.toggle('open');
+}
+
+function copyCode(btn){
+  const pre=btn.closest('.code-block').querySelector('pre');
+  const text=pre.innerText;
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent='Copied!';btn.style.color='var(--green)';
+    setTimeout(()=>{btn.textContent='Copy';btn.style.color='';},2000);
+  }).catch(()=>{});
+}
+
+// Active sidebar on scroll
+const sections=document.querySelectorAll('.doc-section');
+const observer=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const id=e.target.id;
+      document.querySelectorAll('.sb-link').forEach(l=>{
+        l.classList.toggle('active',l.getAttribute('href')==='#'+id);
+      });
+    }
+  });
+},{threshold:0.2,rootMargin:'-60px 0px -60% 0px'});
+sections.forEach(s=>observer.observe(s));
+</script>
+</body>
+</html>
