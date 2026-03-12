@@ -923,6 +923,7 @@ function filterTx(f, btn) {
 
 function renderTable(tbodyId, txs, cols) {
   const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
   if (!txs.length) {
     tbody.innerHTML = `<tr><td colspan="${cols}"><div class="empty-table"><div class="empty-icon">₿</div><div class="empty-text">No transactions yet</div><div class="empty-sub">Go to the <a href="index.html" style="color:var(--orange)">demo shop</a> and make a test payment</div></div></td></tr>`;
     return;

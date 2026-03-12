@@ -367,13 +367,29 @@
           <label>Bitcoin payout address</label>
           <div class="field-wrap">
             <span class="field-icon">₿</span>
-            <input type="text" id="btc-address" placeholder="bc1q..." oninput="updatePreview()"/>
+            <input type="text" id="btc-address" placeholder="bc1q... (or tb1q... for testnet)" oninput="updatePreview()"/>
           </div>
           <div class="field-note">🛈 Payments go directly to this address — OpPay never holds your funds</div>
         </div>
+        <div class="field">
+          <label>Create a password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔑</span>
+            <input type="password" id="merchant-pw" placeholder="Minimum 6 characters"/>
+          </div>
+        </div>
+        <div class="field">
+          <label>Confirm password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔑</span>
+            <input type="password" id="merchant-pw2" placeholder="Repeat your password"/>
+          </div>
+          <div class="field-note">🛈 Used to log into your merchant dashboard</div>
+        </div>
+        <div id="step2-error" style="color:#ff4444;font-size:13px;margin-top:4px;min-height:18px;text-align:center;"></div>
         <div class="btn-row">
           <button class="btn-ghost" onclick="nextStep(1)">← Back</button>
-          <button class="btn-orange" onclick="validateStep2()">Generate my code →</button>
+          <button class="btn-orange" id="step2-btn" onclick="validateStep2()">Generate my code →</button>
         </div>
       </div>
     </div>
@@ -1039,6 +1055,7 @@ function launchConfetti() {
   }
   draw();
 }
+const OPPAY_SERVER = 'http://localhost:3001';
 let merchantData = { name: '', email: '', btc: '', url: '', key: '' };
 
 // ── Navigation ──────────────────────────────────────────────────────────────
@@ -1074,24 +1091,86 @@ function goToStep(n) {
 }
 
 // ── Validate step 2 ─────────────────────────────────────────────────────────
-function validateStep2() {
+function showStepError(msg) {
+  const el = document.getElementById('step2-error');
+  if (el) { el.textContent = msg; setTimeout(() => { el.textContent = ''; }, 4000); }
+}
+
+function saveSession(m) {
+  const session = {
+    id:             m.id || 'demo_' + Date.now(),
+    name:           m.name,
+    email:          m.email,
+    api_key:        m.api_key || m.key || merchantData.key,
+    payout_address: m.payout_address || m.btc || merchantData.btc,
+    created_at:     m.created_at || Date.now()
+  };
+  localStorage.setItem('oppay_merchant', JSON.stringify(session));
+}
+
+function saveLocalSession() {
+  saveSession({
+    id:             'demo_' + Date.now(),
+    name:           merchantData.name,
+    email:          merchantData.email,
+    api_key:        merchantData.key,
+    payout_address: merchantData.btc,
+    created_at:     Date.now()
+  });
+}
+
+async function validateStep2() {
   const name  = document.getElementById('shop-name').value.trim();
   const email = document.getElementById('merchant-email').value.trim();
   const btc   = document.getElementById('btc-address').value.trim();
   const url   = document.getElementById('site-url').value.trim();
+  const pw    = document.getElementById('merchant-pw').value;
+  const pw2   = document.getElementById('merchant-pw2').value;
 
   if (!name)  { shake('shop-name');  return; }
   if (!email) { shake('merchant-email'); return; }
   if (!btc)   { shake('btc-address'); return; }
+  if (!pw || pw.length < 6) { shake('merchant-pw'); showStepError('Password must be at least 6 characters.'); return; }
+  if (pw !== pw2) { shake('merchant-pw2'); showStepError('Passwords do not match.'); return; }
 
   merchantData = {
-    name,
-    email,
-    btc,
-    url,
+    name, email, btc, url,
     key: 'op_live_' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8)
   };
 
+  // Show loading state
+  const btn = document.getElementById('step2-btn');
+  if (btn) { btn.textContent = 'Creating account…'; btn.disabled = true; }
+
+  try {
+    const res = await fetch(OPPAY_SERVER + '/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password: pw, payout_address: btc }),
+      signal: AbortSignal.timeout(4000)
+    });
+    if (res.ok) {
+      const m = await res.json();
+      saveSession({ ...m, btc });
+    } else if (res.status === 409) {
+      // Email already registered — try to log in with provided password
+      const lr = await fetch(OPPAY_SERVER + '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pw }),
+        signal: AbortSignal.timeout(4000)
+      });
+      if (lr.ok) { const m = await lr.json(); saveSession({ ...m, btc }); }
+      else { saveLocalSession(); } // wrong pw → local demo mode
+    } else {
+      saveLocalSession();
+    }
+  } catch {
+    // Server offline — save local demo session so dashboard still works
+    saveLocalSession();
+  }
+
+  if (btn) { btn.textContent = 'Generate my code →'; btn.disabled = false; }
   updateCodeSnippets();
   nextStep(3);
 }
@@ -1532,6 +1611,24 @@ function close(){
 
 g.OpPay={open,close,version:'1.0.0'};
 })(window);
+
+// ── Testnet badge + server detection ─────────────────────────────────────────
+fetch(OPPAY_SERVER + '/api/config', { signal: AbortSignal.timeout(2000) })
+  .then(r => r.json())
+  .then(cfg => {
+    if (cfg.testnet) {
+      const badge = document.createElement('div');
+      badge.style.cssText = 'position:fixed;top:12px;right:16px;background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.4);color:#fbbf24;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;z-index:9999;letter-spacing:0.5px;pointer-events:none;';
+      badge.textContent = '🧪 TESTNET';
+      document.body.appendChild(badge);
+    }
+  }).catch(() => {
+    // Server offline — show demo badge
+    const badge = document.createElement('div');
+    badge.style.cssText = 'position:fixed;top:12px;right:16px;background:rgba(148,163,184,0.1);border:1px solid rgba(148,163,184,0.25);color:#94a3b8;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;z-index:9999;letter-spacing:0.5px;pointer-events:none;';
+    badge.textContent = '🔌 Demo mode';
+    document.body.appendChild(badge);
+  });
 </script>
 </body>
 </html>

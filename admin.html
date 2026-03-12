@@ -154,7 +154,7 @@
     <div class="fee-box">
       <div class="fee-box-icon">&#x1F4B0;</div>
       <div class="fee-box-info">
-        <div class="fee-box-title">Your Platform Revenue (0.1% fee)</div>
+        <div class="fee-box-title">Your Platform Revenue (0.01% fee)</div>
         <div class="fee-box-sub">Earned from all confirmed transactions across all merchants</div>
       </div>
       <div>
@@ -253,19 +253,80 @@
 </div>
 
 <script>
-const API = '';  // same origin — change to 'http://localhost:3001' if serving separately
-let adminKey = '123456';
+const API = 'http://localhost:3001';  // backend server URL
+let adminKey = '';
+let serverOnline = false;
 
-// ── Skip login, go straight to dashboard ────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
-  loadAll();
+// ── Boot ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  // Check if server is reachable
+  try {
+    await fetch(API + '/api/health', { signal: AbortSignal.timeout(2000) });
+    serverOnline = true;
+  } catch { serverOnline = false; }
+
+  // Restore session
+  const saved = sessionStorage.getItem('oppay_admin_key');
+  if (saved) {
+    adminKey = saved;
+    if (serverOnline) {
+      const ok = await tryAuth(saved);
+      if (ok) { enterDashboard(); return; }
+    } else {
+      // Server offline — enter with local data only
+      enterDashboard();
+      return;
+    }
+  }
+  document.getElementById('login-screen').style.display = 'flex';
+  if (!serverOnline) {
+    const note = document.createElement('div');
+    note.style.cssText = 'font-size:11px;color:#fbbf24;text-align:center;margin-top:14px;';
+    note.textContent = '🔌 Server offline — showing local data only';
+    document.querySelector('.login-box').appendChild(note);
+  }
 });
 
-async function doLogin() {}
+async function doLogin() {
+  const key = document.getElementById('admin-key-input').value.trim();
+  if (!key) return;
+  const errEl = document.getElementById('login-err');
+  errEl.style.display = 'none';
 
-async function tryAuth(key) { return true; }
+  if (serverOnline) {
+    const ok = await tryAuth(key);
+    if (!ok) { errEl.style.display = 'block'; return; }
+  }
+  // Accept any key in offline mode (local data only)
+  adminKey = key;
+  sessionStorage.setItem('oppay_admin_key', key);
+  enterDashboard();
+}
+
+async function tryAuth(key) {
+  try {
+    const r = await fetch(API + '/api/admin/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key }),
+      signal: AbortSignal.timeout(3000)
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
+function enterDashboard() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display   = 'block';
+  if (!serverOnline) {
+    // Show offline banner
+    const bar = document.createElement('div');
+    bar.style.cssText = 'background:rgba(251,191,36,0.1);border-bottom:1px solid rgba(251,191,36,0.25);padding:8px 28px;font-size:12px;color:#fbbf24;display:flex;align-items:center;gap:8px;';
+    bar.innerHTML = '🔌 <strong>Demo mode</strong> — server offline. Showing local registrations only. Start the backend with <code style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:4px;">node server.js</code> in <code style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:4px;">backend/</code> for full data.';
+    document.getElementById('dashboard').insertBefore(bar, document.getElementById('dashboard').firstChild.nextSibling);
+  }
+  loadAll();
+}
 
 function logout() {
   sessionStorage.removeItem('oppay_admin_key');
@@ -277,7 +338,10 @@ function logout() {
 
 // ── API helper ───────────────────────────────────────────────────────────────
 async function adminFetch(path) {
-  const r = await fetch(`${API}${path}`, { headers: { 'Authorization': `Bearer ${adminKey}` } });
+  const r = await fetch(`${API}${path}`, {
+    headers: { 'Authorization': `Bearer ${adminKey}` },
+    signal: AbortSignal.timeout(5000)
+  });
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
@@ -290,6 +354,26 @@ async function loadAll() {
 }
 
 async function loadStats() {
+  if (!serverOnline) {
+    // Build stats from localStorage
+    const txs = getLocalTxs();
+    const confirmed = txs.filter(t => t.status === 'confirmed');
+    const totalEur  = confirmed.reduce((s,t) => s + (t.amount||t.eur_amount||0), 0);
+    const totalBtc  = confirmed.reduce((s,t) => s + (t.btc||t.btc_amount||0), 0);
+    const feeBtc    = totalBtc * 0.0001;
+    const feeEur    = totalEur * 0.0001;
+    const m = getLocalMerchant();
+    document.getElementById('s-merchants').textContent = m ? '1' : '0';
+    document.getElementById('s-new-merchants').textContent = m ? '+1 new this week' : '+0 new this week';
+    document.getElementById('s-btc').textContent = '\u20BF ' + totalBtc.toFixed(6);
+    document.getElementById('s-eur').textContent = '\u2248 \u20AC' + Math.round(totalEur).toLocaleString();
+    document.getElementById('s-confirmed').textContent = confirmed.length;
+    document.getElementById('s-total-tx').textContent = `${txs.length} total transactions`;
+    document.getElementById('s-returns').textContent = txs.filter(t => t.status==='return_requested').length;
+    document.getElementById('fee-btc').textContent = '\u20BF ' + feeBtc.toFixed(8);
+    document.getElementById('fee-eur').textContent = '\u2248 \u20AC' + feeEur.toFixed(4) + ' \u00B7 0.01% of all confirmed volume';
+    return;
+  }
   try {
     const s = await adminFetch('/api/admin/stats');
     document.getElementById('s-merchants').textContent = s.total_merchants;
@@ -299,20 +383,50 @@ async function loadStats() {
     document.getElementById('s-confirmed').textContent = s.confirmed_tx || 0;
     document.getElementById('s-total-tx').textContent = `${s.total_tx || 0} total transactions`;
     document.getElementById('s-returns').textContent = s.pending_returns || 0;
-    // Fee highlight
     const feeBtc = s.total_fees_btc || 0;
     const feeEur = s.total_fees_eur || 0;
     document.getElementById('fee-btc').textContent = '\u20BF ' + feeBtc.toFixed(8);
-    document.getElementById('fee-eur').textContent = '\u2248 \u20AC' + feeEur.toFixed(2) + ' \u00B7 0.1% of all confirmed volume';
+    document.getElementById('fee-eur').textContent = '\u2248 \u20AC' + feeEur.toFixed(2) + ' \u00B7 0.01% of all confirmed volume';
   } catch(e) { console.error('stats error:', e); }
 }
 
+// ── localStorage helpers (demo/offline mode) ──────────────────────────────────
+function getLocalMerchant() {
+  try { return JSON.parse(localStorage.getItem('oppay_merchant')); } catch { return null; }
+}
+function getLocalTxs() {
+  try { return JSON.parse(localStorage.getItem('oppay_transactions')) || []; } catch { return []; }
+}
+
 async function loadMerchants() {
+  const tbody = document.getElementById('merchants-tbody');
+  if (!serverOnline) {
+    // Show the local merchant session (from setup.html registration)
+    const m = getLocalMerchant();
+    const txs = getLocalTxs();
+    if (!m) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">No merchants registered yet — <a href="setup.html" style="color:var(--orange);">complete setup first</a></td></tr>';
+      document.getElementById('merchant-count').textContent = '0 merchants';
+      return;
+    }
+    const confirmed = txs.filter(t => t.status==='confirmed');
+    const totalBtc  = confirmed.reduce((s,t) => s + (t.btc||t.btc_amount||0), 0);
+    const totalEur  = confirmed.reduce((s,t) => s + (t.amount||t.eur_amount||0), 0);
+    document.getElementById('merchant-count').textContent = '1 merchant';
+    tbody.innerHTML = `<tr>
+      <td><strong>${esc(m.name)}</strong><br/><span style="font-size:11px;color:var(--muted);">Local session</span></td>
+      <td class="mono">${esc(m.email)}</td>
+      <td style="color:var(--muted);font-size:12px;">${new Date(m.created_at||Date.now()).toLocaleDateString()}</td>
+      <td>${txs.length}</td>
+      <td class="mono" style="color:var(--orange);">\u20BF ${totalBtc.toFixed(6)}</td>
+      <td class="mono">\u20AC ${totalEur.toFixed(2)}</td>
+    </tr>`;
+    return;
+  }
   try {
     const merchants = await adminFetch('/api/admin/merchants');
     document.getElementById('merchant-count').textContent = merchants.length + ' merchants';
-    const tbody = document.getElementById('merchants-tbody');
-    if (!merchants.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty">No merchants yet</td></tr>'; return; }
+    if (!merchants.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty">No merchants yet — <a href="setup.html" style="color:var(--orange);">invite someone to sign up</a></td></tr>'; return; }
     tbody.innerHTML = merchants.map(m => `
       <tr>
         <td><strong>${esc(m.name)}</strong></td>
@@ -327,10 +441,41 @@ async function loadMerchants() {
 }
 
 async function loadTransactions() {
+  const tbody = document.getElementById('tx-tbody');
+  if (!serverOnline) {
+    const txs = getLocalTxs();
+    const m   = getLocalMerchant();
+    const mName = m ? m.name : 'Local Merchant';
+    document.getElementById('tx-count').textContent = txs.length + ' total';
+    if (!txs.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">No transactions yet — make a test payment in <a href="setup.html" style="color:var(--orange);">setup</a></td></tr>'; return; }
+    tbody.innerHTML = [...txs].reverse().map(t => {
+      const st = t.status;
+      const badge = st === 'confirmed' ? '<span class="badge badge-green">Confirmed</span>'
+                  : st === 'escrowed'  ? '<span class="badge badge-purple">Escrowed</span>'
+                  : st === 'return_requested' ? '<span class="badge badge-red">\u21A9 Return</span>'
+                  : st === 'failed'    ? '<span class="badge badge-red">Failed</span>'
+                  : `<span class="badge">${esc(st||'pending')}</span>`;
+      const meth = t.method === 'opcredit' ? '\uD83D\uDD12 OpCredit' : t.method === 'opnet' ? '\uD83D\uDCF1 OPNet' : '\u20BF Bitcoin';
+      const btcAmt = (t.btc||t.btc_amount||0);
+      const eurAmt = (t.amount||t.eur_amount||0);
+      const fee    = eurAmt * 0.0001;
+      const txid   = t.txId || t.tx_hash || '—';
+      return `<tr>
+        <td><strong>${esc(mName)}</strong></td>
+        <td class="mono" style="font-size:11px;">${txid.slice(0,10)}&hellip;</td>
+        <td class="mono" style="color:var(--orange);">\u20BF ${btcAmt.toFixed(8)}</td>
+        <td class="mono">\u20AC ${eurAmt.toFixed(2)}</td>
+        <td class="mono" style="color:var(--gold);">~\u20AC ${fee.toFixed(4)}</td>
+        <td style="font-size:12px;">${meth}</td>
+        <td>${badge}</td>
+        <td style="color:var(--muted);font-size:11px;">${new Date(t.time||t.created_at||Date.now()).toLocaleString()}</td>
+      </tr>`;
+    }).join('');
+    return;
+  }
   try {
     const txs = await adminFetch('/api/admin/transactions?limit=100');
     document.getElementById('tx-count').textContent = txs.length + ' recent';
-    const tbody = document.getElementById('tx-tbody');
     if (!txs.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">No transactions yet</td></tr>'; return; }
     tbody.innerHTML = txs.map(t => {
       const st = t.session_status;

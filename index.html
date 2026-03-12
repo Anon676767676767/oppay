@@ -138,44 +138,74 @@
     .container{max-width:1120px;margin:0 auto;position:relative;z-index:1;}
 
     /* ── NAV ── */
-    .nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
-      padding:0 32px;height:64px;background:rgba(4,6,16,0.8);backdrop-filter:blur(20px);
-      -webkit-backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.05);
-      transition:border-color 0.3s;}
-    .nav.scrolled{border-bottom-color:rgba(247,147,26,0.12);}
-    .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:white;font-weight:900;font-size:20px;letter-spacing:-0.5px;}
-    .nav-logo-icon{width:34px;height:34px;background:linear-gradient(135deg,#f7931a,#d4780f);border-radius:9px;
-      display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;
-      box-shadow:0 4px 16px rgba(247,147,26,0.35);}
+    .nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:0;
+      padding:0 36px;height:64px;background:rgba(4,6,16,0.85);backdrop-filter:blur(24px);
+      -webkit-backdrop-filter:blur(24px);border-bottom:1px solid rgba(255,255,255,0.06);
+      transition:all 0.3s;}
+    .nav.scrolled{background:rgba(4,6,16,0.96);border-bottom-color:rgba(247,147,26,0.15);
+      box-shadow:0 1px 40px rgba(0,0,0,0.5);}
+
+    /* Logo */
+    .nav-logo{display:flex;align-items:center;gap:11px;text-decoration:none;color:white;
+      font-weight:900;font-size:20px;letter-spacing:-0.5px;flex-shrink:0;margin-right:32px;}
+    .nav-logo-icon{width:36px;height:36px;background:linear-gradient(135deg,#f7931a,#d4780f);
+      border-radius:10px;display:flex;align-items:center;justify-content:center;
+      box-shadow:0 4px 18px rgba(247,147,26,0.4);transition:transform 0.2s,box-shadow 0.2s;flex-shrink:0;}
+    .nav-logo:hover .nav-logo-icon{transform:rotate(-6deg) scale(1.08);box-shadow:0 6px 24px rgba(247,147,26,0.55);}
+    .nav-logo-svg{width:20px;height:20px;fill:white;}
+    .nav-logo-text{letter-spacing:-0.5px;}
     .nav-logo-text span{color:var(--orange);}
-    .nav-links{display:flex;gap:8px;list-style:none;align-items:center;}
-    .nav-links a{text-decoration:none;color:var(--sub);font-size:14px;font-weight:500;
-      padding:6px 12px;border-radius:8px;transition:all 0.15s;}
-    .nav-links a:hover{color:white;background:rgba(255,255,255,0.06);}
-    .nav-cta-pill{background:linear-gradient(135deg,rgba(247,147,26,0.12),rgba(247,147,26,0.06));
-      border:1px solid rgba(247,147,26,0.25);color:var(--orange)!important;font-weight:700!important;
-      border-radius:20px!important;padding:6px 16px!important;}
-    .nav-cta-pill:hover{background:rgba(247,147,26,0.2)!important;border-color:rgba(247,147,26,0.5)!important;}
-    .nav-badge{background:rgba(247,147,26,0.08);border:1px solid rgba(247,147,26,0.18);
-      color:var(--orange);font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px;
-      letter-spacing:0.3px;white-space:nowrap;}
-    .nav-ham{display:none;flex-direction:column;justify-content:space-between;width:28px;height:20px;
-      background:none;border:none;cursor:pointer;padding:0;z-index:1100;}
-    .nav-ham span{display:block;width:100%;height:2px;background:var(--text);border-radius:2px;transition:all 0.25s ease;}
-    .nav-ham.open span:nth-child(1){transform:translateY(9px) rotate(45deg);}
+
+    /* Link groups */
+    .nav-links{display:flex;gap:2px;list-style:none;align-items:center;flex:1;}
+    .nav-links a{text-decoration:none;color:var(--sub);font-size:13.5px;font-weight:500;
+      padding:6px 11px;border-radius:8px;transition:all 0.15s;white-space:nowrap;}
+    .nav-links a:hover{color:white;background:rgba(255,255,255,0.07);}
+    .nav-links a.active{color:white;}
+    .nav-divider{width:1px;height:18px;background:rgba(255,255,255,0.1);margin:0 10px;flex-shrink:0;}
+
+    /* Right-side actions */
+    .nav-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:auto;}
+    .nav-link-muted{text-decoration:none;color:var(--sub);font-size:13.5px;font-weight:500;
+      padding:6px 11px;border-radius:8px;transition:all 0.15s;}
+    .nav-link-muted:hover{color:white;background:rgba(255,255,255,0.07);}
+    .nav-dash-btn{display:flex;align-items:center;gap:6px;text-decoration:none;
+      color:var(--sub);font-size:13.5px;font-weight:600;
+      padding:6px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);
+      background:rgba(255,255,255,0.04);transition:all 0.15s;}
+    .nav-dash-btn:hover{color:white;border-color:rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);}
+    .nav-cta-pill{display:flex;align-items:center;gap:6px;text-decoration:none;
+      background:linear-gradient(135deg,#f7931a,#d4780f);color:#fff!important;
+      font-size:13.5px;font-weight:700;padding:8px 18px;border-radius:20px;
+      box-shadow:0 4px 16px rgba(247,147,26,0.35);transition:all 0.18s;white-space:nowrap;}
+    .nav-cta-pill:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(247,147,26,0.5);
+      background:linear-gradient(135deg,#ff9f1f,#e07d0e)!important;}
+
+    /* Hamburger */
+    .nav-ham{display:none;flex-direction:column;justify-content:space-between;width:26px;height:18px;
+      background:none;border:none;cursor:pointer;padding:0;z-index:1100;margin-left:16px;}
+    .nav-ham span{display:block;width:100%;height:2px;background:var(--sub);border-radius:2px;transition:all 0.25s ease;}
+    .nav-ham:hover span{background:var(--text);}
+    .nav-ham.open span{background:var(--text);}
+    .nav-ham.open span:nth-child(1){transform:translateY(8px) rotate(45deg);}
     .nav-ham.open span:nth-child(2){opacity:0;transform:scaleX(0);}
-    .nav-ham.open span:nth-child(3){transform:translateY(-9px) rotate(-45deg);}
+    .nav-ham.open span:nth-child(3){transform:translateY(-8px) rotate(-45deg);}
+
+    /* Mobile nav */
     .mob-nav{display:none;position:fixed;top:64px;left:0;right:0;
-      background:rgba(4,6,16,0.98);border-bottom:1px solid var(--border);
-      padding:20px 24px 28px;flex-direction:column;gap:4px;z-index:900;
-      backdrop-filter:blur(20px);}
-    .mob-nav.open{display:flex;animation:slideDown 0.2s ease;}
-    @keyframes slideDown{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
-    .mob-nav a{color:var(--text);text-decoration:none;font-size:15px;font-weight:500;
-      padding:13px 0;border-bottom:1px solid rgba(255,255,255,0.05);transition:color 0.15s;}
+      background:rgba(6,8,20,0.98);border-bottom:1px solid rgba(247,147,26,0.12);
+      padding:16px 24px 24px;flex-direction:column;gap:2px;z-index:900;
+      backdrop-filter:blur(24px);}
+    .mob-nav.open{display:flex;animation:slideDown 0.22s ease;}
+    @keyframes slideDown{from{opacity:0;transform:translateY(-10px);}to{opacity:1;transform:translateY(0);}}
+    .mob-nav a{color:rgba(240,240,240,0.8);text-decoration:none;font-size:15px;font-weight:500;
+      padding:12px 4px;border-bottom:1px solid rgba(255,255,255,0.04);transition:color 0.15s;}
     .mob-nav a:last-child{border-bottom:none;}
     .mob-nav a:hover{color:var(--orange);}
-    .mob-nav-cta{color:var(--orange)!important;font-weight:700!important;}
+    .mob-nav-sep{height:1px;background:rgba(255,255,255,0.07);margin:8px 0;}
+    .mob-nav-cta{margin-top:8px;background:linear-gradient(135deg,#f7931a,#d4780f);
+      color:#fff!important;font-weight:700!important;text-align:center;
+      border-radius:12px!important;padding:13px 16px!important;border-bottom:none!important;}
 
     /* ── HERO ── */
     .hero{padding:100px 32px 90px;position:relative;z-index:1;}
@@ -470,7 +500,7 @@
       .shop-grid{grid-template-columns:repeat(2,1fr);}
     }
     @media(max-width:768px){
-      .nav-links,.nav-badge{display:none;}
+      .nav-links,.nav-actions{display:none;}
       .nav-ham{display:flex;}
       .hero{padding:70px 20px 60px;}
       .hero h1{font-size:42px;}
@@ -490,30 +520,42 @@
 
 <!-- NAV -->
 <nav class="nav">
-  <a class="nav-logo" href="#">
-    <div class="nav-logo-icon">₿</div>
+  <a class="nav-logo" href="index.html">
+    <div class="nav-logo-icon">
+      <svg class="nav-logo-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+      </svg>
+    </div>
     <span class="nav-logo-text">Op<span>Pay</span></span>
   </a>
   <ul class="nav-links">
     <li><a href="#how">How It Works</a></li>
-      <li><a href="#opcredit">OpCredit</a></li>
+    <li><a href="#opcredit">OpCredit</a></li>
     <li><a href="#demo">Demo</a></li>
+    <li class="nav-divider"></li>
     <li><a href="#pricing">Pricing</a></li>
     <li><a href="docs.html">Docs</a></li>
-    <li><a href="merchant.html">Dashboard</a></li>
-    <li><a href="setup.html" class="nav-cta-pill">Get Started →</a></li>
   </ul>
-  <span class="nav-badge">Bitcoin · OPNet L1</span>
+  <div class="nav-actions">
+    <a href="merchant.html" class="nav-dash-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      Dashboard
+    </a>
+    <a href="setup.html" class="nav-cta-pill">Get Started →</a>
+  </div>
   <button class="nav-ham" id="nav-ham" onclick="toggleMobNav()" aria-label="Menu">
     <span></span><span></span><span></span>
   </button>
 </nav>
 <div class="mob-nav" id="mob-nav">
   <a href="#how" onclick="closeMobNav()">How It Works</a>
+  <a href="#opcredit" onclick="closeMobNav()">OpCredit</a>
   <a href="#demo" onclick="closeMobNav()">Demo</a>
   <a href="#pricing" onclick="closeMobNav()">Pricing</a>
-  <a href="#code" onclick="closeMobNav()">Docs</a>
-  <a href="merchant.html" class="mob-nav-cta">Merchant Dashboard →</a>
+  <a href="docs.html" onclick="closeMobNav()">Docs</a>
+  <div class="mob-nav-sep"></div>
+  <a href="merchant.html" onclick="closeMobNav()">Dashboard</a>
+  <a href="setup.html" class="mob-nav-cta" onclick="closeMobNav()">Get Started →</a>
 </div>
 
 <!-- HERO -->
@@ -525,7 +567,7 @@
         Live on OPNet Testnet · Bitcoin Layer 1
       </div>
       <h1>Accept <span class="grad">Bitcoin</span><br/>on any website</h1>
-      <p class="hero-sub">One script tag. No bank, no KYC, no borders. Bitcoin payments with Buy Now Pay Later via OpCredit escrow — any store, anywhere in the world, total anonymity.</p>
+      <p class="hero-sub">Feels exactly like a normal payment — your customer clicks, pays, done. Just with Bitcoin instead of a credit card. No bank, no KYC, no borders. Add Buy Now Pay Later via OpCredit escrow — any store, anywhere in the world.</p>
       <div class="hero-btns">
         <button class="btn-primary" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">⚡ Try Live Demo</button>
         <button class="btn-outline" onclick="document.getElementById('code').scrollIntoView({behavior:'smooth'})">&lt;/&gt; See the Code</button>

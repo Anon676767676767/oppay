@@ -29,8 +29,17 @@ const app    = express();
 const server = createServer(app);
 const wss    = new WebSocketServer({ server });
 const PORT   = parseInt(process.env.PORT || '3001');
-const TESTNET = process.env.OPNET_NETWORK !== 'mainnet';
 const EXPIRY_MINUTES = parseInt(process.env.SESSION_EXPIRY_MINUTES || '30');
+
+/* ════════════════════════════════════════════════════════════════════════════
+   NETWORK CONFIGURATION
+   To switch between testnet and mainnet, set the OPNET_NETWORK env variable:
+     Testnet (default):  OPNET_NETWORK=testnet
+     Mainnet (production): OPNET_NETWORK=mainnet
+   All network-specific behaviour is controlled by the NETWORK / TESTNET flags.
+   ════════════════════════════════════════════════════════════════════════════ */
+const NETWORK = process.env.OPNET_NETWORK || 'testnet';
+const TESTNET = NETWORK !== 'mainnet';
 
 app.use(cors());
 app.use(express.json());
@@ -120,6 +129,12 @@ async function getBtcPrice(currency = 'eur') {
 
 // Health check
 app.get('/api/health', (_req, res) => res.json({ ok: true, version: '1.0.0' }));
+app.get('/api/config', (_req, res) => res.json({
+  network:  NETWORK,
+  testnet:  TESTNET,
+  version:  '1.0.0',
+  explorer: TESTNET ? 'https://testnet.opnet.org' : 'https://opnet.org',
+}));
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
